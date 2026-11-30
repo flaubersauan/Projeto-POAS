@@ -1,3 +1,4 @@
+# region BANCO FICTICIO
 """Popula o banco com dados fictícios compatíveis com o modelo atual.
 
 Exemplos:
@@ -292,7 +293,7 @@ def popular_assistidos(
     return _popular_relacao(session, Assistido, quantidade, tamanho_lote, "Assistidos")
 
 
-def main() -> None:
+def popular_banco_main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--usuarios", type=int, default=1000)
     parser.add_argument("--conteudos", type=int, default=2000)
@@ -330,7 +331,209 @@ def main() -> None:
         popular_assistidos(session, args.assistidos, args.batch)
 
     print("Seed concluído com sucesso.")
+# endregion BANCO FICTICIO
 
+# region POPULAR FAVORITOS DO USUARIO
+"""Adiciona 10 animes, filmes e séries populares aos favoritos de um usuário.
+
+Uso:
+    cd backend
+    python favoritos_teste.py
+
+O endereço da API pode ser informado por --base-url ou pela variável
+MOVIESCORE_API_URL. O padrão é http://localhost:8000.
+"""
+
+import argparse
+import getpass
+import os
+import sys
+from typing import Any
+
+import requests
+
+
+CONTEUDOS = (
+    ("anime", "animes", "Anime"),
+    ("filme", "filmes", "Filme"),
+    ("serie", "series", "Série"),
+)
+
+
+def imprimir_erro(mensagem: str) -> None:
+    print(f"Erro: {mensagem}", file=sys.stderr)
+
+
+def obter_json(response: requests.Response, descricao: str) -> dict[str, Any]:
+    try:
+        response.raise_for_status()
+    except requests.HTTPError as exc:
+        detalhe = ""
+        try:
+            detalhe = response.json().get("detail", "")
+        except requests.JSONDecodeError:
+            detalhe = response.text.strip()
+
+        mensagem = f"{descricao}: HTTP {response.status_code}"
+        if detalhe:
+            mensagem += f" - {detalhe}"
+        raise RuntimeError(mensagem) from exc
+
+    try:
+        dados = response.json()
+    except requests.JSONDecodeError as exc:
+        raise RuntimeError(f"{descricao}: resposta JSON inválida") from exc
+
+    if not isinstance(dados, dict):
+        raise RuntimeError(f"{descricao}: formato de resposta inesperado")
+
+    return dados
+
+
+def pedir_credenciais(email: str | None, senha: str | None) -> tuple[str, str]:
+    email = email or input("Email do usuário: ").strip()
+    senha = senha if senha is not None else getpass.getpass("Senha: ")
+
+    if not email or not senha:
+        raise RuntimeError("Email e senha são obrigatórios")
+
+    return email, senha
+
+
+def popular_favoritos_usuario_main() -> int:
+    parser = argparse.ArgumentParser(
+        description="Adiciona aos favoritos 10 animes, filmes e séries populares."
+    )
+    parser.add_argument("--base-url", default=os.getenv("MOVIESCORE_API_URL", "http://localhost:8000"))
+    parser.add_argument("--email", help="Email do usuário (se omitido, será solicitado)")
+    parser.add_argument("--senha", help="Senha do usuário (se omitida, será solicitada de forma oculta)")
+    args = parser.parse_args()
+
+    base_url = args.base_url.rstrip("/")
+
+    try:
+        email, senha = pedir_credenciais(args.email, args.senha)
+
+        with requests.Session() as session:
+            session.headers.update({"Accept": "application/json"})
+
+            login = obter_json(
+                session.post(
+                    f"{base_url}/auth/login",
+                    json={"email": email, "senha": senha},
+                    timeout=30,
+                ),
+                "Falha no login",
+            )
+
+            access_token = login.get("access_token")
+            if not isinstance(access_token, str) or not access_token:
+                raise RuntimeError("Login não retornou um access_token")
+
+            session.headers.update({"Authorization": f"Bearer {access_token}"})
+
+            total_adicionados = 0
+
+            for tipo_id, rota, rotulo in CONTEUDOS:
+                pagina = obter_json(
+                    session.get(
+                        f"{base_url}/{rota}/populares",
+                        params={"page": 1},
+                        timeout=30,
+                    ),
+                    f"Falha ao buscar {rotulo.lower()}s populares",
+                )
+
+                itens = pagina.get("data")
+                if not isinstance(itens, list):
+                    raise RuntimeError(
+                        f"Resposta de {rotulo.lower()}s populares não contém uma lista em 'data'"
+                    )
+
+                selecionados = itens[:10]
+                print(f"\n{rotulo}s populares: {len(selecionados)} encontrados")
+
+                adicionados_categoria = 0
+                for item in selecionados:
+                    if not isinstance(item, dict):
+                        continue
+
+                    conteudo_id = item.get("id")
+                    if not isinstance(conteudo_id, int):
+                        imprimir_erro(f"{rotulo} sem id válido ignorado")
+                        continue
+
+                    nome = (
+                        item.get("titulo_canonico")
+                        if tipo_id == "anime"
+                        else item.get("titulo")
+                    )
+                    response = session.post(
+                        f"{base_url}/{rota}/{conteudo_id}/favoritos",
+                        timeout=30,
+                    )
+
+                    if response.status_code == 204:
+                        adicionados_categoria += 1
+                        total_adicionados += 1
+                        print(f"  + {nome or conteudo_id} (id {conteudo_id})")
+                    elif response.status_code == 409:
+                        print(f"  = {nome or conteudo_id} (id {conteudo_id}) já estava nos favoritos")
+                    else:
+                        try:
+                            obter_json(response, f"Falha ao favoritar {rotulo.lower()} {conteudo_id}")
+                        except RuntimeError as exc:
+                            imprimir_erro(str(exc))
+
+                print(f"{adicionados_categoria} {rotulo.lower()}(s) adicionados nesta categoria")
+
+            print(f"\nConcluído: {total_adicionados} favorito(s) novo(s) adicionado(s).")
+            return 0
+
+    except (RuntimeError, requests.RequestException) as exc:
+        imprimir_erro(str(exc))
+        return 1
+
+# endregion POPULAR FAVORITOS DO USUARIO
 
 if __name__ == "__main__":
-    main()
+    if len(sys.argv) > 1:
+        if any(
+            argumento in sys.argv
+            for argumento in (
+                "--base-url",
+                "--email",
+                "--senha",
+                "--help-favoritos",
+            )
+        ):
+            raise SystemExit(popular_favoritos_usuario_main())
+
+        popular_banco_main()
+    else:
+        while True:
+            try:
+                acao = int(
+                    input(
+                        """Qual ação o script deve realizar?
+
+1 - Popular todas as tabelas com dados fictícios para testes de performance
+2 - Popular os favoritos de um usuário com dados reais
+3 - Sair
+Escolha uma opção: """
+                    )
+                )
+            except (TypeError, ValueError):
+                print("Informe 1, 2 ou 3.")
+                continue
+
+            if acao == 1:
+                popular_banco_main()
+                break
+            if acao == 2:
+                raise SystemExit(popular_favoritos_usuario_main())
+            if acao == 3:
+                print("Operação cancelada.")
+                break
+
+            print("Opção inválida. Informe 1, 2 ou 3.")

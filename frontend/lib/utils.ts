@@ -1,9 +1,21 @@
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
-import { Conteudo, ConteudoTitulos } from "./types/conteudo";
+import { Conteudo, ConteudoTitulos, TipoConteudo } from "./types/conteudo";
+import { OrdenacaoPorData } from "./types/ordenacao";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
+}
+
+export function parseTipo(value?: string | string[]): TipoConteudo | undefined {
+  if (typeof value !== "string") return undefined;
+  return Object.values(TipoConteudo).find((tipo) => tipo === value);
+}
+
+export function parseOrdenacao(value?: string | string[]): OrdenacaoPorData {
+  if (typeof value !== "string") return OrdenacaoPorData.RECENTES;
+  return Object.values(OrdenacaoPorData).find((ordenacao) => ordenacao === value)
+    ?? OrdenacaoPorData.RECENTES;
 }
 
 export function getConteudoTitulos(conteudo: Conteudo): ConteudoTitulos {

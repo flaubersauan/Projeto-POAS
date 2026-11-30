@@ -1,22 +1,10 @@
 import { getFavoritosUsuario } from "@/actions/usuario";
 import FavoritosLista from "@/components/features/favoritos/FavoritosLista";
 import Header from "@/components/ui/Header";
-import { TipoConteudo } from "@/lib/types/conteudo";
-import { OrdenacaoPorData } from "@/lib/types/ordenacao";
+import { parseOrdenacao, parseTipo } from "@/lib/utils";
 
 interface FavoritosPageProps {
   searchParams: Promise<{ tipo?: string | string[]; ordenacao?: string | string[] }>;
-}
-
-function parseTipo(value?: string | string[]): TipoConteudo | undefined {
-  if (typeof value !== "string") return undefined;
-  return Object.values(TipoConteudo).find((tipo) => tipo === value);
-}
-
-function parseOrdenacao(value?: string | string[]): OrdenacaoPorData {
-  if (typeof value !== "string") return OrdenacaoPorData.RECENTES;
-  return Object.values(OrdenacaoPorData).find((ordenacao) => ordenacao === value)
-    ?? OrdenacaoPorData.RECENTES;
 }
 
 export default async function FavoritosPage({ searchParams }: FavoritosPageProps) {

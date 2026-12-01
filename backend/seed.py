@@ -400,13 +400,15 @@ def pedir_credenciais(email: str | None, senha: str | None) -> tuple[str, str]:
     return email, senha
 
 
-def popular_favoritos_usuario_main() -> int:
+def _popular_lista_usuario_main(nome_lista: str, assistidos: bool = False) -> int:
     parser = argparse.ArgumentParser(
-        description="Adiciona aos favoritos 10 animes, filmes e séries populares."
+        description=f"Adiciona 10 animes, filmes e séries à lista de {nome_lista} de um usuário."
     )
     parser.add_argument("--base-url", default=os.getenv("MOVIESCORE_API_URL", "http://localhost:8000"))
     parser.add_argument("--email", help="Email do usuário (se omitido, será solicitado)")
     parser.add_argument("--senha", help="Senha do usuário (se omitida, será solicitada de forma oculta)")
+    if assistidos:
+        parser.add_argument("--assistidos-usuario", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args()
 
     base_url = args.base_url.rstrip("/")
@@ -469,7 +471,7 @@ def popular_favoritos_usuario_main() -> int:
                         else item.get("titulo")
                     )
                     response = session.post(
-                        f"{base_url}/{rota}/{conteudo_id}/favoritos",
+                        f"{base_url}/{rota}/{conteudo_id}/{nome_lista}",
                         timeout=30,
                     )
 
@@ -478,26 +480,42 @@ def popular_favoritos_usuario_main() -> int:
                         total_adicionados += 1
                         print(f"  + {nome or conteudo_id} (id {conteudo_id})")
                     elif response.status_code == 409:
-                        print(f"  = {nome or conteudo_id} (id {conteudo_id}) já estava nos favoritos")
+                        destino = "na lista de assistidos" if assistidos else "nos favoritos"
+                        print(f"  = {nome or conteudo_id} (id {conteudo_id}) já estava {destino}")
                     else:
                         try:
-                            obter_json(response, f"Falha ao favoritar {rotulo.lower()} {conteudo_id}")
+                            obter_json(
+                                response,
+                                f"Falha ao adicionar {rotulo.lower()} {conteudo_id} à lista de {nome_lista}",
+                            )
                         except RuntimeError as exc:
                             imprimir_erro(str(exc))
 
                 print(f"{adicionados_categoria} {rotulo.lower()}(s) adicionados nesta categoria")
 
-            print(f"\nConcluído: {total_adicionados} favorito(s) novo(s) adicionado(s).")
+            item = "conteúdo(s) assistido(s)" if assistidos else "favorito(s)"
+            print(f"\nConcluído: {total_adicionados} {item} novo(s) adicionado(s).")
             return 0
 
     except (RuntimeError, requests.RequestException) as exc:
         imprimir_erro(str(exc))
         return 1
 
+
+def popular_favoritos_usuario_main() -> int:
+    return _popular_lista_usuario_main("favoritos")
+
+
+def popular_assistidos_usuario_main() -> int:
+    return _popular_lista_usuario_main("assistidos", assistidos=True)
+
+
 # endregion POPULAR FAVORITOS DO USUARIO
 
 if __name__ == "__main__":
     if len(sys.argv) > 1:
+        if "--assistidos-usuario" in sys.argv:
+            raise SystemExit(popular_assistidos_usuario_main())
         if any(
             argumento in sys.argv
             for argumento in (
@@ -519,12 +537,13 @@ if __name__ == "__main__":
 
 1 - Popular todas as tabelas com dados fictícios para testes de performance
 2 - Popular os favoritos de um usuário com dados reais
-3 - Sair
+3 - Popular a lista de assistidos de um usuário com dados reais
+4 - Sair
 Escolha uma opção: """
                     )
                 )
             except (TypeError, ValueError):
-                print("Informe 1, 2 ou 3.")
+                print("Informe 1, 2, 3 ou 4.")
                 continue
 
             if acao == 1:
@@ -533,7 +552,9 @@ Escolha uma opção: """
             if acao == 2:
                 raise SystemExit(popular_favoritos_usuario_main())
             if acao == 3:
+                raise SystemExit(popular_assistidos_usuario_main())
+            if acao == 4:
                 print("Operação cancelada.")
                 break
 
-            print("Opção inválida. Informe 1, 2 ou 3.")
+            print("Opção inválida. Informe 1, 2, 3 ou 4.")

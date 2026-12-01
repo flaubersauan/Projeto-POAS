@@ -1,9 +1,10 @@
 # Script de seed
 
-O script `backend/seed.py` oferece duas modalidades de preparo de dados:
+O script `backend/seed.py` oferece três modalidades de preparo de dados:
 
 1. **Dados fictícios** para testes de volume e performance no banco local.
 2. **Dados reais** para adicionar rapidamente animes, filmes e séries aos favoritos de um usuário.
+3. **Dados reais** para adicionar rapidamente animes, filmes e séries à lista de assistidos de um usuário.
 
 Execute o script a partir do diretório `backend`:
 
@@ -12,12 +13,13 @@ cd backend
 python3 seed.py
 ```
 
-Ao executar o script sem argumentos, um menu interativo permite escolher entre as duas modalidades ou encerrar:
+Ao executar o script sem argumentos, um menu interativo permite escolher uma modalidade ou encerrar:
 
 ```text
 1 - Popular todas as tabelas com dados fictícios para testes de performance
 2 - Popular os favoritos de um usuário com dados reais
-3 - Sair
+3 - Popular a lista de assistidos de um usuário com dados reais
+4 - Sair
 ```
 
 ---
@@ -205,6 +207,64 @@ http://localhost:8000
 python3 -m pip install -r requirements.txt
 ```
 
+---
+
+## 3. Popular assistidos reais
+
+Esta modalidade consulta a API da aplicação e adiciona os primeiros dez resultados populares de cada categoria à lista de assistidos do usuário:
+
+- 10 animes da rota `/animes/populares?page=1`;
+- 10 filmes da rota `/filmes/populares?page=1`;
+- 10 séries da rota `/series/populares?page=1`.
+
+O script realiza login, obtém o token de acesso e envia cada conteúdo usando os endpoints protegidos:
+
+- `POST /animes/{id}/assistidos`;
+- `POST /filmes/{id}/assistidos`;
+- `POST /series/{id}/assistidos`.
+
+### Executar pelo menu
+
+```bash
+python3 seed.py
+```
+
+Escolha a opção `3`. Em seguida, informe o email e a senha solicitados.
+
+### Executar diretamente
+
+Use `--assistidos-usuario` para selecionar esta modalidade. Com email e senha informados:
+
+```bash
+python3 seed.py --assistidos-usuario --base-url http://localhost:8000 --email usuario@example.com --senha 12345678
+```
+
+Com apenas o email, a senha é solicitada de forma oculta:
+
+```bash
+python3 seed.py --assistidos-usuario --base-url http://localhost:8000 --email usuario@example.com
+```
+
+Com nenhum parâmetro de credencial informado, o script solicitará ambos:
+
+```bash
+python3 seed.py --assistidos-usuario
+```
+
+O sinalizador `--assistidos-usuario` distingue este fluxo do seed fictício, no qual `--assistidos` define a quantidade de relações a criar.
+
+Os parâmetros `--base-url`, `--email` e `--senha`, a variável `MOVIESCORE_API_URL` e as regras de credenciais são os mesmos descritos em [Popular favoritos reais](#2-popular-favoritos-reais).
+
+### Resultados
+
+O script informa os conteúdos adicionados, os que já estavam na lista de assistidos, erros individuais e o total de novos itens. As respostas esperadas são:
+
+- `204 No Content`: conteúdo adicionado à lista de assistidos;
+- `409 Conflict`: conteúdo já estava na lista;
+- outros códigos: erro exibido no terminal sem interromper necessariamente as demais categorias.
+
+Esta modalidade também depende da API estar em execução e acessível no endereço informado, e das dependências Python instaladas.
+
 ## Exemplos rápidos
 
 Popular dados fictícios com 100 usuários e 200 conteúdos:
@@ -223,4 +283,10 @@ Gerar favoritos reais para um usuário:
 
 ```bash
 python3 seed.py --base-url http://localhost:8000 --email usuario@example.com
+```
+
+Gerar assistidos reais para um usuário:
+
+```bash
+python3 seed.py --assistidos-usuario --base-url http://localhost:8000 --email usuario@example.com
 ```

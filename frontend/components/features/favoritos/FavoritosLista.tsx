@@ -113,7 +113,7 @@ export default function FavoritosLista({
         </p>
       ) : (
         <>
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] justify-items-center gap-5 pt-6">
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 justify-items-center gap-5 pt-6">
             {itens.map((favorito) => (
               <CardConteudo
                 key={favorito.id}
@@ -132,7 +132,7 @@ export default function FavoritosLista({
             <div className="mt-8 flex justify-center">
               <Button
                 type="button"
-                variant="outline"
+                variant="primary"
                 disabled={carregando}
                 onClick={carregarMais}
                 aria-live="polite"

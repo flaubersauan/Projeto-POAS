@@ -12,7 +12,7 @@ export async function getUsuarios(
     params?: GetUsuariosBody
 ): Promise<ActionResult<GetUsuariosResponse>>{
     try {
-        const response = await axios.get<GetUsuariosResponse>(GET_USUARIOS_URL(), {params: {params}});
+        const response = await axios.get<GetUsuariosResponse>(GET_USUARIOS_URL(), { params });
         return {
             success: true,
             data: response.data,

@@ -1,4 +1,7 @@
-from fastapi import APIRouter, status, UploadFile, Depends
+from typing import Annotated
+
+from fastapi import APIRouter, status, UploadFile, Depends, Query
+from pydantic import BeforeValidator
 
 from services import (
     UsuarioServiceDep,
@@ -11,6 +14,7 @@ from schemas.favorito import FavoritoRead
 from schemas.assistido import AssistidoRead
 from schemas.usuario import (
     UsuarioCreate,
+    UsuarioPublicoRead,
     UsuarioRead,
     UsuarioUpdate,
 )
@@ -25,12 +29,26 @@ from auth.dependencies import CurrentUsuarioDep
 usuario_router = APIRouter(prefix="/usuarios", tags=["usuarios"])
 
 
-@usuario_router.get("", response_model=CursorPage[UsuarioRead])
+def _empty_busca_to_none(value: str | None) -> str | None:
+    return None if value == "" else value
+
+
+@usuario_router.get("", response_model=CursorPage[UsuarioPublicoRead])
 def listar_usuarios(
-    usuario_service: UsuarioServiceDep, pagingParams: CursorPaginationParams = Depends()
+    usuario_service: UsuarioServiceDep,
+    pagingParams: CursorPaginationParams = Depends(),
+    busca: Annotated[
+        str | None,
+        Query(min_length=1, max_length=50),
+        BeforeValidator(_empty_busca_to_none),
+    ] = None,
 ):
+    """Lista usuários, mantendo a mesma busca ao continuar por cursor.
+
+    Exemplo para a próxima página: /usuarios?busca=ana&cursor=35
+    """
     usuarios, paging = usuario_service.list_usuarios(
-        pagingParams.cursor, pagingParams.limit
+        pagingParams.cursor, pagingParams.limit, busca
     )
 
     return CursorPage(data=usuarios, pagination=paging)
@@ -122,6 +140,6 @@ def atualizar_foto_perfil(
     return usuario_service.update_foto_perfil(id, foto_perfil)
 
 
-@usuario_router.get("/{id}", response_model=UsuarioRead)
+@usuario_router.get("/{id}", response_model=UsuarioPublicoRead)
 def buscar_usuario(id: int, usuario_service: UsuarioServiceDep):
     return usuario_service.get_usuario(id)

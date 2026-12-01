@@ -67,6 +67,15 @@ Exemplo de requisição:
 GET /usuarios?limit=20&cursor=15
 ```
 
+A listagem de usuários também aceita `busca`, que filtra por trecho do nome.
+Ao solicitar a próxima página, envie novamente o mesmo valor de `busca` junto
+com o novo cursor:
+
+```text
+GET /usuarios?busca=ana&limit=20&cursor=0
+GET /usuarios?busca=ana&limit=20&cursor=35
+```
+
 ### Retorno
 
 Modelo: `CursorPagination`

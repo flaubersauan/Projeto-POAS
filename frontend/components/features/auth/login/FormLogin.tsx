@@ -29,11 +29,6 @@ export default function FormLogin() {
     setFocus,
   );
 
-  const handleButtonClick =
-    step < fields.length - 1
-      ? handleNextStep
-      : handleSubmit(onSubmit);
-
   async function onSubmit(data: LoginFormData) {
     try {
       const response = await login({
@@ -91,19 +86,27 @@ export default function FormLogin() {
           </div>
         )}
 
-        
-        <Button
-          type="button"
-          variant={step < fields.length - 1 ? "outline" : "primary"}
-          onClick={handleButtonClick}
-          disabled={isSubmitting}
-        >
-          {step < fields.length - 1
-            ? "Próximo"
-            : isSubmitting
-              ? "Aguarde..."
-              : "Iniciar Sessão"}
-        </Button>
+        { step < fields.length -1 ?
+          <Button
+            type="button"
+            variant="outline"
+            onClick={handleNextStep}
+          >
+            Próximo 
+          </Button>
+          :  
+          <Button
+            type="submit"
+            variant="primary"
+            disabled={isSubmitting}
+          >
+            { isSubmitting ? 
+              "Aguarde..."
+              : 
+              "Iniciar Sessão"
+            } 
+          </Button>
+        }
       </div>
     </form>
   );

@@ -30,11 +30,6 @@ export default function FormCadastro() {
     setFocus,
   );
 
-  const handleButtonClick =
-    step < fields.length - 1
-      ? handleNextStep
-      : handleSubmit(onSubmit);
-
   async function onSubmit(data: CadastroFormData) {
     try {
       const response = await postCreateUsuario({
@@ -109,19 +104,23 @@ export default function FormCadastro() {
           </div>
         )}
 
-        
-        <Button
-          type="button"
-          variant={step < fields.length - 1 ? "outline" : "primary"}
-          onClick={handleButtonClick}
-          disabled={isSubmitting}
-        >
-          {step < fields.length - 1
-            ? "Próximo"
-            : isSubmitting
-              ? "Cadastrando..."
-              : "Cadastrar-se"}
-        </Button>
+        {step < fields.length - 1 ? (
+          <Button
+            type="button"
+            variant="outline"
+            onClick={handleNextStep}
+          >
+            Próximo
+          </Button>
+        ) : (
+          <Button
+            type="submit"
+            variant="primary"
+            disabled={isSubmitting}
+          >
+            {isSubmitting ? "Cadastrando..." : "Cadastrar-se"}
+          </Button>
+        )}
       </div>
     </form>
   );

@@ -37,21 +37,21 @@ export default function FormLogin() {
       });
       
       if (response?.status === 200) {
-        alert.fire({
+        await alert.fire({
           icon: "success",
           title: "Login realizado",
           text: "Bem vindo!"
         }).then(() => router.push('/home'));
         
       } else if (response?.status === 401) {
-        alert.fire({
+        await alert.fire({
           icon: "question",
           title: "Credenciais inválidas",
           text: "E-mail e/ou senha incorretos"
         });
       } else if (!response.success) {
         console.log(response.status, response.error);
-        alert.fire({
+        await alert.fire({
           icon: "error",
           title: "Erro",
           text: "Erro interno"
@@ -59,7 +59,7 @@ export default function FormLogin() {
       }
     } catch(error) {
       console.log(error);
-      alert.fire({
+      await alert.fire({
         icon: "error",
         title: "Erro",
         text: "Erro interno"

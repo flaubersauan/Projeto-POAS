@@ -331,6 +331,8 @@ def popular_banco_main() -> None:
         popular_assistidos(session, args.assistidos, args.batch)
 
     print("Seed concluído com sucesso.")
+
+
 # endregion BANCO FICTICIO
 
 # region POPULAR FAVORITOS DO USUARIO
@@ -351,7 +353,6 @@ import sys
 from typing import Any
 
 import requests
-
 
 CONTEUDOS = (
     ("anime", "animes", "Anime"),
@@ -404,11 +405,19 @@ def _popular_lista_usuario_main(nome_lista: str, assistidos: bool = False) -> in
     parser = argparse.ArgumentParser(
         description=f"Adiciona 10 animes, filmes e séries à lista de {nome_lista} de um usuário."
     )
-    parser.add_argument("--base-url", default=os.getenv("MOVIESCORE_API_URL", "http://localhost:8000"))
-    parser.add_argument("--email", help="Email do usuário (se omitido, será solicitado)")
-    parser.add_argument("--senha", help="Senha do usuário (se omitida, será solicitada de forma oculta)")
+    parser.add_argument(
+        "--base-url", default=os.getenv("MOVIESCORE_API_URL", "http://localhost:8000")
+    )
+    parser.add_argument(
+        "--email", help="Email do usuário (se omitido, será solicitado)"
+    )
+    parser.add_argument(
+        "--senha", help="Senha do usuário (se omitida, será solicitada de forma oculta)"
+    )
     if assistidos:
-        parser.add_argument("--assistidos-usuario", action="store_true", help=argparse.SUPPRESS)
+        parser.add_argument(
+            "--assistidos-usuario", action="store_true", help=argparse.SUPPRESS
+        )
     args = parser.parse_args()
 
     base_url = args.base_url.rstrip("/")
@@ -480,8 +489,12 @@ def _popular_lista_usuario_main(nome_lista: str, assistidos: bool = False) -> in
                         total_adicionados += 1
                         print(f"  + {nome or conteudo_id} (id {conteudo_id})")
                     elif response.status_code == 409:
-                        destino = "na lista de assistidos" if assistidos else "nos favoritos"
-                        print(f"  = {nome or conteudo_id} (id {conteudo_id}) já estava {destino}")
+                        destino = (
+                            "na lista de assistidos" if assistidos else "nos favoritos"
+                        )
+                        print(
+                            f"  = {nome or conteudo_id} (id {conteudo_id}) já estava {destino}"
+                        )
                     else:
                         try:
                             obter_json(
@@ -491,7 +504,9 @@ def _popular_lista_usuario_main(nome_lista: str, assistidos: bool = False) -> in
                         except RuntimeError as exc:
                             imprimir_erro(str(exc))
 
-                print(f"{adicionados_categoria} {rotulo.lower()}(s) adicionados nesta categoria")
+                print(
+                    f"{adicionados_categoria} {rotulo.lower()}(s) adicionados nesta categoria"
+                )
 
             item = "conteúdo(s) assistido(s)" if assistidos else "favorito(s)"
             print(f"\nConcluído: {total_adicionados} {item} novo(s) adicionado(s).")
@@ -531,17 +546,13 @@ if __name__ == "__main__":
     else:
         while True:
             try:
-                acao = int(
-                    input(
-                        """Qual ação o script deve realizar?
+                acao = int(input("""Qual ação o script deve realizar?
 
 1 - Popular todas as tabelas com dados fictícios para testes de performance
 2 - Popular os favoritos de um usuário com dados reais
 3 - Popular a lista de assistidos de um usuário com dados reais
 4 - Sair
-Escolha uma opção: """
-                    )
-                )
+Escolha uma opção: """))
             except (TypeError, ValueError):
                 print("Informe 1, 2, 3 ou 4.")
                 continue

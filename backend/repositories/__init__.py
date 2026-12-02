@@ -6,3 +6,4 @@ from .assistido import AssistidoRepository, AssistidoRepositoryDep
 from .filme import FilmeRepository, FilmeRepositoryDep
 from .serie import SerieRepository, SerieRepositoryDep
 from .anime import AnimeRepository, AnimeRepositoryDep
+from .refresh_token import RefreshTokenRepository, RefreshTokenRepositoryDep

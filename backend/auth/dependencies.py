@@ -34,7 +34,7 @@ def get_current_usuario(
         raise credentials_exception
 
     usuario = session.get(Usuario, int(usuario_id))
-    if usuario is None:
+    if usuario is None or payload.get("tv") != usuario.token_version:
         raise credentials_exception
 
     return usuario

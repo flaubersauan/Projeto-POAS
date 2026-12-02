@@ -27,13 +27,18 @@ def get_current_usuario(
 
     try:
         payload = decode_access_token(credentials.credentials)
-        usuario_id: int | None = payload.get("sub")
+        usuario_id: str | None = payload.get("sub")
         if usuario_id is None:
             raise credentials_exception
     except JWTError:
-        raise credentials_exception
+        raise credentials_exception from None
 
-    usuario = session.get(Usuario, int(usuario_id))
+    try:
+        usuario_id_int = int(usuario_id)
+    except (TypeError, ValueError):
+        raise credentials_exception from None
+
+    usuario = session.get(Usuario, usuario_id_int)
     if usuario is None or payload.get("tv") != usuario.token_version:
         raise credentials_exception
 

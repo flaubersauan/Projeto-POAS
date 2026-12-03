@@ -8,11 +8,12 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import FieldError from "@/components/features/auth/FieldError";
 import { alert } from "@/lib/alert";
-import { redirect } from "next/navigation";
+import { useRouter } from "next/navigation";
 import useStepForm from "@/hooks/useStepForm";
 
 
 export default function FormCadastro() {
+  const router = useRouter();
   const {register, handleSubmit, trigger, setFocus, formState: { isSubmitting, errors }} = useForm<CadastroFormData>({
     mode: "onBlur",
     reValidateMode: "onBlur",
@@ -30,11 +31,6 @@ export default function FormCadastro() {
     setFocus,
   );
 
-  const handleButtonClick =
-    step < fields.length - 1
-      ? handleNextStep
-      : handleSubmit(onSubmit);
-
   async function onSubmit(data: CadastroFormData) {
     try {
       const response = await postCreateUsuario({
@@ -44,23 +40,25 @@ export default function FormCadastro() {
       });
 
       if (response?.status === 201) {
-        alert.fire({
+        await alert.fire({
           icon: "success",
           title: "Usuário cadastrado",
           text: "Prossiga para fazer login"
-        }).then(() => redirect("/login"));
+        });
+        router.push("/login");
       } else if (response?.status === 409) {
-        alert.fire({
+        const result = await alert.fire({
           icon: "error",
           title: "Email já cadastrado",
           text: "Insira outro email ou faça login",
           showCancelButton: true,
           cancelButtonText: "Voltar",
           confirmButtonText: "Iniciar sessão"
-        }).then((result) => result.isConfirmed && redirect("/login"));
+        });
+        if (result.isConfirmed) router.push("/login");
       } else if (!response.success) {
         console.log(response.status, response.error);
-        alert.fire({
+        await alert.fire({
           icon: "error",
           title: "Erro",
           text: "Erro interno"
@@ -68,7 +66,7 @@ export default function FormCadastro() {
       }
     } catch(error) {
       console.log(error)
-      alert.fire({
+      await alert.fire({
         icon: "question",
         title: "Erro",
         text: "Erro interno"
@@ -109,19 +107,23 @@ export default function FormCadastro() {
           </div>
         )}
 
-        
-        <Button
-          type="button"
-          variant={step < fields.length - 1 ? "outline" : "primary"}
-          onClick={handleButtonClick}
-          disabled={isSubmitting}
-        >
-          {step < fields.length - 1
-            ? "Próximo"
-            : isSubmitting
-              ? "Cadastrando..."
-              : "Cadastrar-se"}
-        </Button>
+        {step < fields.length - 1 ? (
+          <Button
+            type="button"
+            variant="outline"
+            onClick={handleNextStep}
+          >
+            Próximo
+          </Button>
+        ) : (
+          <Button
+            type="submit"
+            variant="primary"
+            disabled={isSubmitting}
+          >
+            {isSubmitting ? "Cadastrando..." : "Cadastrar-se"}
+          </Button>
+        )}
       </div>
     </form>
   );

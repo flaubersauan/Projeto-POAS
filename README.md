@@ -3,7 +3,8 @@
 
 ## Dependências 
    - Python 3.13
-   - Node.js 24.12.0
+   - Node.js
+   - libmagic1 (em sistemas Linux e Mac)
 ## Tecnologias
   * Frontend
     - TypeScript

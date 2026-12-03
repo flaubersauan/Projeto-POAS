@@ -35,13 +35,17 @@ class UsuarioRepository:
         self.session.flush()
         return usuario
 
-    def list_usuarios(self, last_id: int, limit: int) -> tuple[list[Usuario], bool]:
+    def list_usuarios(
+        self, last_id: int, limit: int, busca: str | None
+    ) -> tuple[list[Usuario], bool]:
         "Retorna a lista de usuários e um booleano indicando se existem mais usuários"
+        statement = select(Usuario).where(Usuario.id > last_id)
+        if busca is not None:
+            statement = statement.where(
+                Usuario.nome.icontains(busca, autoescape=True, escape="\\")
+            )
         usuarios = self.session.scalars(
-            select(Usuario)
-            .where(Usuario.id > last_id)
-            .order_by(Usuario.id)
-            .limit(limit + 1)
+            statement.order_by(Usuario.id).limit(limit + 1)
         ).all()
         has_more = len(usuarios) > limit
 

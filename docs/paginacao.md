@@ -67,6 +67,15 @@ Exemplo de requisição:
 GET /usuarios?limit=20&cursor=15
 ```
 
+A listagem de usuários também aceita `busca`, que filtra por trecho do nome.
+Ao solicitar a próxima página, envie novamente o mesmo valor de `busca` junto
+com o novo cursor:
+
+```text
+GET /usuarios?busca=ana&limit=20&cursor=0
+GET /usuarios?busca=ana&limit=20&cursor=35
+```
+
 ### Retorno
 
 Modelo: `CursorPagination`
@@ -102,21 +111,17 @@ Quando o cursor informado ultrapassa o último ID disponível, a API retorna
 Os esquemas envolvidos são `CursorPaginationParams`, `CursorPagination` e
 `CursorPage[T]`.
 
-As listagens de conteúdos assistidos também utilizam paginação por cursor:
+A listagem de conteúdos assistidos utiliza a rota `GET /usuarios/assistidos`.
+Ela recebe os parâmetros `limit`, `cursor` e `ordenacao`, além do filtro
+opcional `tipo`, que aceita `anime`, `filme` ou `serie`. Sem o filtro, retorna
+filmes, séries e animes na mesma lista; cada item informa seu `tipo`.
 
-- `GET /filmes/assistidos`;
-- `GET /series/assistidas`;
-- `GET /animes/assistidos`.
-
-Esses endpoints recebem os mesmos parâmetros `limit` e `cursor` e retornam
-`CursorPage[T]`. O cursor corresponde ao `id` do registro de assistência, e
-não ao ID externo do filme, série ou anime.
+A resposta usa `CursorPage[AssistidoRead]`. O cursor corresponde ao `id` do
+registro de assistência, e não ao ID externo do conteúdo.
 
 As listagens de conteúdos favoritos seguem o mesmo contrato:
 
-- `GET /filmes/favoritos`;
-- `GET /series/favoritas`;
-- `GET /animes/favoritos`.
+- `GET /usuarios/favoritos?tipo=anime|filme|serie`;
 
 O cursor corresponde ao `id` do registro de favorito.
 
@@ -141,20 +146,19 @@ mantém a navegação correta mesmo quando dois registros possuem a mesma data.
 
 ## Paginação do TMDB
 
-O TMDB utiliza páginas numeradas. A API recebe `page` e `limit`; o parâmetro
-`page` é enviado ao TMDB, enquanto `limit` define o limite adotado pela API.
+O TMDB utiliza páginas numeradas. A API recebe apenas `page`, que é repassado
+ao TMDB.
 
 ### Parâmetros
 
 Modelo: `TmdbPaginationParams`
 
 - `page`: número da página, a partir de `1`; padrão: `1`;
-- `limit`: quantidade máxima de itens, entre 1 e 20; padrão: `20`.
 
 Exemplo de requisição:
 
 ```text
-GET /filmes?busca=matrix&page=1&limit=20
+GET /filmes?busca=matrix&page=1
 ```
 
 ### Retorno
@@ -185,36 +189,33 @@ Os esquemas envolvidos são `TmdbPaginationParams`, `TmdbPagination` e
 
 ## Paginação do Kitsu
 
-O Kitsu utiliza paginação por deslocamento (`offset`) e quantidade de itens
-(`limit`). Na API da aplicação, os parâmetros são recebidos de forma simples
-e devem ser convertidos para a sintaxe exigida pelo Kitsu.
+O Kitsu utiliza páginas numeradas. A API recebe apenas `page` e converte o
+valor para a sintaxe exigida pelo Kitsu. O tamanho da página é fixo em `20`
+itens.
 
 ### Parâmetros
 
 Modelo: `KitsuPaginationParams`
 
-- `limit`: quantidade de itens, entre 1 e 20; padrão: `10`;
-- `offset`: quantidade de itens a ignorar antes do primeiro resultado; padrão:
-  `0`.
+- `page`: número da página, a partir de `1`; padrão: `1`.
 
 Exemplo de requisição para a API:
 
 ```text
-GET /animes?limit=5&offset=0
+GET /animes?page=1
 ```
 
 Essa requisição deve ser enviada ao Kitsu como:
 
 ```text
-/anime?page[limit]=5&page[offset]=0
+/anime?page[number]=1&page[size]=20
 ```
 
 ### Retorno
 
 Modelo: `KitsuPagination`
 
-- `limit`: quantidade solicitada;
-- `offset`: deslocamento utilizado;
+- `page`: página atual;
 - `total_results`: quantidade total de resultados;
 - `has_more`: indica se existem mais resultados após a listagem atual.
 
@@ -224,8 +225,7 @@ Exemplo:
 {
   "data": [],
   "pagination": {
-    "limit": 5,
-    "offset": 0,
+    "page": 1,
     "total_results": 42,
     "has_more": true
   }

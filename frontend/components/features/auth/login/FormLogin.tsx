@@ -29,11 +29,6 @@ export default function FormLogin() {
     setFocus,
   );
 
-  const handleButtonClick =
-    step < fields.length - 1
-      ? handleNextStep
-      : handleSubmit(onSubmit);
-
   async function onSubmit(data: LoginFormData) {
     try {
       const response = await login({
@@ -42,21 +37,21 @@ export default function FormLogin() {
       });
       
       if (response?.status === 200) {
-        alert.fire({
+        await alert.fire({
           icon: "success",
           title: "Login realizado",
           text: "Bem vindo!"
         }).then(() => router.push('/home'));
         
       } else if (response?.status === 401) {
-        alert.fire({
+        await alert.fire({
           icon: "question",
           title: "Credenciais inválidas",
           text: "E-mail e/ou senha incorretos"
         });
       } else if (!response.success) {
         console.log(response.status, response.error);
-        alert.fire({
+        await alert.fire({
           icon: "error",
           title: "Erro",
           text: "Erro interno"
@@ -64,7 +59,7 @@ export default function FormLogin() {
       }
     } catch(error) {
       console.log(error);
-      alert.fire({
+      await alert.fire({
         icon: "error",
         title: "Erro",
         text: "Erro interno"
@@ -91,19 +86,27 @@ export default function FormLogin() {
           </div>
         )}
 
-        
-        <Button
-          type="button"
-          variant={step < fields.length - 1 ? "outline" : "primary"}
-          onClick={handleButtonClick}
-          disabled={isSubmitting}
-        >
-          {step < fields.length - 1
-            ? "Próximo"
-            : isSubmitting
-              ? "Aguarde..."
-              : "Iniciar Sessão"}
-        </Button>
+        { step < fields.length -1 ?
+          <Button
+            type="button"
+            variant="outline"
+            onClick={handleNextStep}
+          >
+            Próximo 
+          </Button>
+          :  
+          <Button
+            type="submit"
+            variant="primary"
+            disabled={isSubmitting}
+          >
+            { isSubmitting ? 
+              "Aguarde..."
+              : 
+              "Iniciar Sessão"
+            } 
+          </Button>
+        }
       </div>
     </form>
   );

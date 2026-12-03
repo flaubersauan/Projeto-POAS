@@ -1,3 +1,9 @@
+import { Anime } from "./anime";
+import type { ConteudoAssistido } from "./assistidos";
+import { ConteudoFavorito } from "./favoritos";
+import { Filme, FilmeListagem } from "./filme";
+import { Serie, SerieListagem } from "./serie";
+
 export interface Categoria {
     id: number;
     nome: string;
@@ -8,21 +14,20 @@ export interface Genero {
     nome: string;
 }
 
-export interface Imagens {
+export interface ImagensConteudo {
     capa: string | null;
     banner: string | null;
 }
 
 export enum TipoConteudo {
-    ANIME = "Anime",
-    FILME = "Filme",
-    SERIE = "Série",
+    ANIME = "anime",
+    FILME = "filme",
+    SERIE = "serie",
 }
 
-export interface Conteudo {
-    id: number;
-    id_externo: number;
-    api_fonte: string;
-    tipo: TipoConteudo;
-    data_adicao: string;
+export type Conteudo = FilmeListagem | Filme | SerieListagem | Serie | Anime | ConteudoFavorito | ConteudoAssistido;
+
+export interface ConteudoTitulos {
+  titulo: string;
+  tituloAlternativo?: string;
 }

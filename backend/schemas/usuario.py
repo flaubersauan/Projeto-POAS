@@ -12,10 +12,9 @@ class UsuarioCreate(Base):
     senha: str = Field(min_length=8)
 
 
-class UsuarioRead(Base):
+class UsuarioBaseRead(Base):
     id: int
     nome: str
-    email: EmailStr
     foto_perfil_url: Optional[str] = Field(
         default=None, validation_alias="foto_perfil_path"
     )
@@ -24,6 +23,14 @@ class UsuarioRead(Base):
     @field_serializer("foto_perfil_url", when_used="json-unless-none")
     def adicionar_url_base_em_foto_perfil_url(self, foto_perfil_url: str):
         return UsuarioMapper.map_foto_perfil(foto_perfil_url)
+
+
+class UsuarioPublicoRead(UsuarioBaseRead):
+    pass
+
+
+class UsuarioRead(UsuarioBaseRead):
+    email: EmailStr
 
 
 class UsuarioUpdate(Base):

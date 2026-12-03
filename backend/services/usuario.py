@@ -138,9 +138,12 @@ class UsuarioService:
         return usuario
 
     def list_usuarios(
-        self, last_id: int, limit: int
+        self, last_id: int, limit: int, busca: str | None
     ) -> tuple[list[Usuario], CursorPagination]:
-        usuarios, has_more = self.usuario_repository.list_usuarios(last_id, limit)
+        busca_normalizada = busca.strip() if busca else None
+        usuarios, has_more = self.usuario_repository.list_usuarios(
+            last_id, limit, busca_normalizada
+        )
 
         cursor = usuarios[-1].id if usuarios else None
 

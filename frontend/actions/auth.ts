@@ -1,7 +1,7 @@
 "use server";
 
-import { clearAuthCookie, getAuthHeader, setAuthToken } from "@/lib/auth";
-import { GET_CURRENT_USER_URL, POST_LOGIN_URL } from "@/lib/routes/auth";
+import { clearAuthCookies, getAuthHeader, getRefreshToken, setAuthTokens } from "@/lib/auth";
+import { GET_CURRENT_USER_URL, POST_LOGIN_URL, POST_LOGOUT_URL } from "@/lib/routes/auth";
 import { ActionResult } from "@/lib/types/action-result";
 import { LoginBody, LoginResponse } from "@/lib/types/auth";
 import { BackendError } from "@/lib/types/error";
@@ -13,7 +13,7 @@ export async function login(
 ): Promise<ActionResult> {
     try {
         const response = await axios.post<LoginResponse>(POST_LOGIN_URL(), data);
-        await setAuthToken(response.data.access_token);
+        await setAuthTokens(response.data.access_token, response.data.refresh_token);
 
         return {
             success: true,
@@ -33,9 +33,14 @@ export async function login(
 
 export async function logout() {
     try {
-        await clearAuthCookie()
+        const refreshToken = await getRefreshToken();
+        if (refreshToken) {
+            await axios.post(POST_LOGOUT_URL(), { refresh_token: refreshToken });
+        }
     } catch (error) {
         console.error(error);
+    } finally {
+        await clearAuthCookies();
     }
 }
 

@@ -1,18 +1,21 @@
 import { Conteudo } from "@/lib/types/conteudo";
 import { getConteudoTitulos } from "@/lib/utils";
 import Image from "next/image";
+import type { ReactNode } from "react";
 
 
 interface CardConteudoProps<T extends Conteudo>{
   conteudo: T;
   exibirTituloAlternativo?: boolean;
   loading?: "eager" | "lazy";
+  acao?: ReactNode;
 }
 
 export default function CardConteudo<T extends Conteudo>({ 
   conteudo,
   exibirTituloAlternativo = true,
   loading,
+  acao,
 }: CardConteudoProps<T>) {
   const { titulo, tituloAlternativo } = getConteudoTitulos(conteudo);
 
@@ -41,6 +44,14 @@ export default function CardConteudo<T extends Conteudo>({
           </p>
         )}
       </div>
+      {acao && (
+        <>
+          {/* Keep actions outside any future card link to avoid nested interactive elements. */}
+          <div className="absolute right-2 top-2 z-10 opacity-0 pointer-coarse:opacity-100 transition-opacity duration-300 group-hover:opacity-100 group-focus-within:opacity-100">
+            {acao}
+          </div>
+        </>
+      )}
     </article>
   );
 }

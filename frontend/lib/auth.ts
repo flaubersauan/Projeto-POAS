@@ -1,28 +1,35 @@
 import { cookies } from "next/headers";
-
-
-const TOKEN_COOKIE_KEY = "token";
-const JWT_EXPIRE_MINUTES = Number(process.env.JWT_EXPIRE_MINUTES) || 30;
+import {
+    getAuthCookieOptions,
+    JWT_EXPIRE_MINUTES,
+    JWT_REFRESH_EXPIRE_DAYS,
+    REFRESH_TOKEN_COOKIE_KEY,
+    TOKEN_COOKIE_KEY,
+} from "./auth-cookie";
 
 if (!process.env.JWT_EXPIRE_MINUTES) {
     console.warn("Duração do JWT não configurada, será utilizado o valor padrão de 30 minutos");
 }
 
-export async function setAuthToken(token: string) {
+export async function setAuthTokens(accessToken: string, refreshToken: string) {
     const cookieStorage = await cookies();
 
-    cookieStorage.set(TOKEN_COOKIE_KEY, token, {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === "production", // SÓ QUANDO O AMBIENTE FOR PRODUCTION EM HTTPS
-        sameSite: "lax",
-        path: "/",
-        maxAge: JWT_EXPIRE_MINUTES * 60
-    });
+    cookieStorage.set(
+        TOKEN_COOKIE_KEY,
+        accessToken,
+        getAuthCookieOptions(JWT_EXPIRE_MINUTES * 60)
+    );
+    cookieStorage.set(
+        REFRESH_TOKEN_COOKIE_KEY,
+        refreshToken,
+        getAuthCookieOptions(JWT_REFRESH_EXPIRE_DAYS * 24 * 60 * 60)
+    );
 }
 
-export async function clearAuthCookie() {
+export async function clearAuthCookies() {
     const cookieStorage = await cookies();
     cookieStorage.delete(TOKEN_COOKIE_KEY);
+    cookieStorage.delete(REFRESH_TOKEN_COOKIE_KEY);
 }
 
 export async function getAuthHeader() {
@@ -30,4 +37,9 @@ export async function getAuthHeader() {
     const token = cookieStorage.get(TOKEN_COOKIE_KEY);
 
     return token ? { Authorization: `Bearer ${token.value}` } : undefined;
+}
+
+export async function getRefreshToken() {
+    const cookieStorage = await cookies();
+    return cookieStorage.get(REFRESH_TOKEN_COOKIE_KEY)?.value;
 }

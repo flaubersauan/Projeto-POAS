@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { getFavoritosUsuario } from "@/actions/usuario";
 import FavoritosLista from "@/components/features/favoritos/FavoritosLista";
 import Header from "@/components/ui/Header";
@@ -12,6 +13,10 @@ export default async function FavoritosPage({ searchParams }: FavoritosPageProps
   const tipo = parseTipo(query.tipo);
   const ordenacao = parseOrdenacao(query.ordenacao);
   const result = await getFavoritosUsuario({ tipo, ordenacao });
+
+  if (result.status === 401) {
+    redirect("/login");
+  }
 
   const erroInicial = result.success
     ? result.data

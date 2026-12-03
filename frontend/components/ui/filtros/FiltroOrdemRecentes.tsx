@@ -1,22 +1,24 @@
 import type { ChangeEventHandler } from "react";
+import { OrdenacaoPorData } from "@/lib/types/ordenacao";
 import { HiOutlineSquare2Stack } from "react-icons/hi2";
 import Select from "../Select";
 
 interface FiltroOrdemRecentesProps {
-  value: "recentes" | "antigos";
+  ariaLabel: string;
+  value: OrdenacaoPorData;
   onChange: ChangeEventHandler<HTMLSelectElement>;
 }
 
-export default function FiltroOrdemRecentes({ value, onChange }: FiltroOrdemRecentesProps) {
+export default function FiltroOrdemRecentes({ ariaLabel, value, onChange }: FiltroOrdemRecentesProps) {
   return (
     <Select
       icon={HiOutlineSquare2Stack}
-      aria-label="Ordenar favoritos"
+      aria-label={ariaLabel}
       value={value}
       onChange={onChange}
     >
-      <option value="recentes">Mais recentes</option>
-      <option value="antigos">Mais antigos</option>
+      <option value={OrdenacaoPorData.RECENTES}>Mais recentes</option>
+      <option value={OrdenacaoPorData.ANTIGOS}>Mais antigos</option>
     </Select>
   );
 }

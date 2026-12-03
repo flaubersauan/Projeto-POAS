@@ -1,7 +1,7 @@
 "use client";
 
-import { getFavoritosUsuario } from "@/actions/usuario";
 import { logout } from "@/actions/auth";
+import { getFavoritosUsuario } from "@/actions/usuario";
 import CardConteudo from "@/components/ui/CardConteudo";
 import FiltroConteudo from "@/components/ui/filtros/FiltroConteudo";
 import FiltroOrdemRecentes from "@/components/ui/filtros/FiltroOrdemRecentes";
@@ -45,10 +45,10 @@ export default function FavoritosLista({
     } else {
       params.delete(chave);
     }
-    params.delete("cursor");
-
     const query = params.toString();
-    iniciarNavegacao(() => router.push(query ? `${pathname}?${query}` : pathname));
+    iniciarNavegacao(() =>
+      router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false }),
+    );
   }
 
   async function carregarMais() {
@@ -79,14 +79,15 @@ export default function FavoritosLista({
         return;
       }
 
+      const pagina = resultado.data;
       setItens((atuais) => {
         const idsExistentes = new Set(atuais.map((favorito) => favorito.id));
         return [
           ...atuais,
-          ...resultado.data!.data.filter((favorito) => !idsExistentes.has(favorito.id)),
+          ...pagina.data.filter((favorito) => !idsExistentes.has(favorito.id)),
         ];
       });
-      setPaginaAtual(resultado.data.pagination);
+      setPaginaAtual(pagina.pagination);
     } catch {
       setErroProximaPagina("Não foi possível carregar mais favoritos. Tente novamente.");
     } finally {
@@ -96,57 +97,64 @@ export default function FavoritosLista({
 
   return (
     <>
-      <div className="flex flex-wrap gap-2" aria-busy={navegando}>
+      <div className="flex flex-wrap gap-2">
         <FiltroConteudo
+          ariaLabel="Filtrar favoritos por tipo de conteúdo"
           value={tipo ?? ""}
           onChange={(event) => atualizarFiltro("tipo", event.target.value)}
         />
         <FiltroOrdemRecentes
+          ariaLabel="Ordenar favoritos"
           value={ordenacao}
           onChange={(event) => atualizarFiltro("ordenacao", event.target.value)}
         />
       </div>
 
-      {erroInicial ? (
-        <p className="py-10 text-center text-red-500" role="alert">{erroInicial}</p>
-      ) : itens.length === 0 ? (
-        <p className="py-10 text-center text-foreground-muted" role="status">
-          {tipo
-            ? "Nenhum favorito encontrado para este filtro."
-            : "Você ainda não adicionou favoritos."}
+      <div aria-busy={navegando}>
+        <p className="sr-only" role="status" aria-live="polite">
+          {carregando ? "Carregando mais favoritos..." : ""}
         </p>
-      ) : (
-        <>
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 justify-items-center gap-5 pt-6">
-            {itens.map((favorito) => (
-              <CardConteudo
-                key={favorito.id}
-                conteudo={favorito.conteudo}
-              />
-            ))}
-          </div>
 
-          {erroProximaPagina && (
-            <p className="mt-5 text-center text-red-500" role="alert">
-              {erroProximaPagina}
-            </p>
-          )}
-
-          {paginaAtual?.has_more && paginaAtual.cursor !== null && (
-            <div className="mt-8 flex justify-center">
-              <Button
-                type="button"
-                variant="primary"
-                disabled={carregando}
-                onClick={carregarMais}
-                aria-live="polite"
-              >
-                {carregando ? "Carregando..." : erroProximaPagina ? "Tentar novamente" : "Carregar mais"}
-              </Button>
+        {erroInicial ? (
+          <p className="py-10 text-center text-red-500" role="alert">{erroInicial}</p>
+        ) : itens.length === 0 ? (
+          <p className="py-10 text-center text-foreground-muted" role="status">
+            {tipo
+              ? "Nenhum favorito encontrado para este filtro."
+              : "Você ainda não adicionou favoritos."}
+          </p>
+        ) : (
+          <>
+            <div className={`grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 justify-items-center gap-5 pt-6 ${navegando ? "pointer-events-none opacity-60" : ""}`}>
+              {itens.map((favorito) => (
+                <CardConteudo
+                  key={favorito.id}
+                  conteudo={favorito.conteudo}
+                />
+              ))}
             </div>
-          )}
-        </>
-      )}
+
+            {erroProximaPagina && (
+              <p className="mt-5 text-center text-red-500" role="alert">
+                {erroProximaPagina}
+              </p>
+            )}
+
+            {paginaAtual?.has_more && paginaAtual.cursor !== null && (
+              <div className="mt-8 flex justify-center">
+                <Button
+                  type="button"
+                  variant="primary"
+                  disabled={carregando}
+                  onClick={carregarMais}
+                >
+                  {carregando ? "Carregando..." : erroProximaPagina ? "Tentar novamente" : "Carregar mais"}
+                </Button>
+              </div>
+            )}
+          </>
+        )}
+      </div>
     </>
   );
 }

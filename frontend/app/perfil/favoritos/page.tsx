@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { getFavoritosUsuario } from "@/actions/usuario";
 import FavoritosLista from "@/components/features/favoritos/FavoritosLista";
 import Header from "@/components/ui/Header";
-import { parseOrdenacao, parseTipo } from "@/lib/utils";
+import { formatActionError, parseOrdenacao, parseTipo } from "@/lib/utils";
 
 interface FavoritosPageProps {
   searchParams: Promise<{ tipo?: string | string[]; ordenacao?: string | string[] }>;
@@ -18,13 +18,12 @@ export default async function FavoritosPage({ searchParams }: FavoritosPageProps
     redirect("/login");
   }
 
+  const favoritos = result.success ? result.data?.data ?? [] : [];
   const erroInicial = result.success
     ? result.data
       ? undefined
       : "Não foi possível carregar seus favoritos."
-    : typeof result.error === "string"
-      ? result.error
-      : result.error.map((item) => item.msg).join(" ");
+    : formatActionError(result.error);
 
   return (
     <>
@@ -35,7 +34,7 @@ export default async function FavoritosPage({ searchParams }: FavoritosPageProps
         </h1>
         <FavoritosLista
           key={`${tipo ?? "todos"}:${ordenacao}`}
-          favoritos={result.success ? result.data?.data ?? [] : []}
+          favoritos={favoritos}
           paginacao={result.success ? result.data?.pagination ?? null : null}
           tipo={tipo}
           ordenacao={ordenacao}

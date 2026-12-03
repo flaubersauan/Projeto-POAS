@@ -1,6 +1,7 @@
 "use client";
 
 import { getFavoritosUsuario } from "@/actions/usuario";
+import { logout } from "@/actions/auth";
 import CardConteudo from "@/components/ui/CardConteudo";
 import FiltroConteudo from "@/components/ui/filtros/FiltroConteudo";
 import FiltroOrdemRecentes from "@/components/ui/filtros/FiltroOrdemRecentes";
@@ -9,6 +10,7 @@ import type { FavoritoUsuario } from "@/lib/types/favoritos";
 import type { CursorPagination } from "@/lib/types/pagination";
 import { TipoConteudo } from "@/lib/types/conteudo";
 import { OrdenacaoPorData } from "@/lib/types/ordenacao";
+import { formatActionError } from "@/lib/utils";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState, useTransition } from "react";
 
@@ -18,10 +20,6 @@ interface FavoritosListaProps {
   tipo?: TipoConteudo;
   ordenacao: OrdenacaoPorData;
   erroInicial?: string;
-}
-
-function formatarErro(erro: string | { msg: string }[]) {
-  return typeof erro === "string" ? erro : erro.map((item) => item.msg).join(" ");
 }
 
 export default function FavoritosLista({
@@ -65,8 +63,14 @@ export default function FavoritosLista({
         ordenacao,
       });
 
+      if (resultado.status === 401) {
+        await logout();
+        router.push("/login");
+        return;
+      }
+
       if (!resultado.success) {
-        setErroProximaPagina(formatarErro(resultado.error));
+        setErroProximaPagina(formatActionError(resultado.error));
         return;
       }
 

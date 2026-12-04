@@ -1,8 +1,9 @@
 import { redirect } from "next/navigation";
 import { getAssistidosUsuario } from "@/actions/usuario";
 import AssistidosLista from "@/components/features/assistidos/AssistidosLista";
-import Header from "@/components/ui/Header";
+import Header, { HeaderFallback } from "@/components/ui/Header";
 import { formatActionError, parseOrdenacao, parseTipo } from "@/lib/utils";
+import { Suspense } from "react";
 
 interface AssistidosPageProps {
   searchParams: Promise<{ tipo?: string | string[]; ordenacao?: string | string[] }>;
@@ -27,7 +28,9 @@ export default async function AssistidosPage({ searchParams }: AssistidosPagePro
 
   return (
     <>
-      <Header />
+      <Suspense fallback={<HeaderFallback />}>
+        <Header />
+      </Suspense>
       <main className="max-w-375 mx-auto w-full py-8 px-5 2xl:px-0">
         <h1 className="text-2xl my-2 font-bold border-b border-surface-border pb-2">
           Assistidos

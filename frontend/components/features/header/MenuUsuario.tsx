@@ -28,14 +28,25 @@ export default function MenuUsuario({
   email,
   fotoPerfilUrl,
 }: MenuUsuarioProps) {
-  const [rotaMenuAberto, setRotaMenuAberto] = useState<string | null>(null);
+  const pathname = usePathname();
+
+  return (
+    <MenuUsuarioNaRota
+      key={pathname}
+      nome={nome}
+      email={email}
+      fotoPerfilUrl={fotoPerfilUrl}
+    />
+  );
+}
+
+function MenuUsuarioNaRota({ nome, email, fotoPerfilUrl }: MenuUsuarioProps) {
+  const [aberto, setAberto] = useState(false);
   const [saindo, startTransition] = useTransition();
   const containerRef = useRef<HTMLDivElement>(null);
   const gatilhoRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
-  const pathname = usePathname();
   const router = useRouter();
-  const aberto = pathname !== null && rotaMenuAberto === pathname;
 
   useEffect(() => {
     if (!aberto) {
@@ -54,7 +65,7 @@ export default function MenuUsuario({
         event.target instanceof Node &&
         !containerRef.current?.contains(event.target)
       ) {
-        setRotaMenuAberto(null);
+        setAberto(false);
       }
     }
 
@@ -66,13 +77,13 @@ export default function MenuUsuario({
   function navegarItensMenu(event: KeyboardEvent<HTMLDivElement>) {
     if (event.key === "Escape") {
       event.preventDefault();
-      setRotaMenuAberto(null);
+      setAberto(false);
       gatilhoRef.current?.focus();
       return;
     }
 
     if (event.key === "Tab") {
-      setRotaMenuAberto(null);
+      setAberto(false);
       return;
     }
 
@@ -102,7 +113,7 @@ export default function MenuUsuario({
   }
 
   function sair() {
-    setRotaMenuAberto(null);
+    setAberto(false);
     startTransition(async () => {
       try {
         await logout();
@@ -121,7 +132,7 @@ export default function MenuUsuario({
         aria-haspopup="menu"
         aria-expanded={aberto}
         aria-label="Menu do usuário"
-        onClick={() => setRotaMenuAberto(aberto ? null : pathname)}
+        onClick={() => setAberto((estadoAtual) => !estadoAtual)}
         className="relative flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full border border-surface-border bg-surface-hover text-foreground transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
       >
         {fotoPerfilUrl ? (
@@ -170,7 +181,7 @@ export default function MenuUsuario({
                     key={href}
                     href={href}
                     role="menuitem"
-                    onClick={() => setRotaMenuAberto(null)}
+                    onClick={() => setAberto(false)}
                     className="block px-4 py-2 transition-colors hover:bg-surface-hover focus-visible:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
                   >
                     {label}

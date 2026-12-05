@@ -6,6 +6,7 @@ import Logo from "@/components/ui/Logo";
 import SearchBar from "@/components/ui/SearchBar";
 import type { Usuario } from "@/lib/types/usuario";
 import Link from "next/link";
+import { HiChevronDown } from "react-icons/hi2";
 
 export default async function Header() {
   let usuario: Usuario | null = null;
@@ -27,8 +28,8 @@ export default async function Header() {
         <Link href="/home" className="shrink-0 [&_img]:w-14 sm:[&_img]:w-3xs">
           <Logo />
         </Link>
-        <div className="ml-auto flex min-w-0 flex-1 items-center justify-end gap-3 md:gap-4">
-          <div className="min-w-0 flex-1">
+        <div className="ml-auto flex min-w-0 items-center justify-end gap-3 md:gap-4">
+          <div className="w-32 min-w-0 sm:w-56 md:w-72 lg:w-90">
             <SearchBar />
           </div>
           <span
@@ -62,16 +63,18 @@ export function HeaderFallback() {
         <Link href="/home" className="shrink-0 [&_img]:w-14 sm:[&_img]:w-3xs">
           <Logo />
         </Link>
-        <div className="ml-auto flex min-w-0 flex-1 items-center justify-end gap-3 md:gap-4">
-          <div className="min-w-0 flex-1">
+        <div className="ml-auto flex min-w-0 items-center justify-end gap-3 md:gap-4">
+          <div className="w-32 min-w-0 sm:w-56 md:w-72 lg:w-90">
             <SearchBar />
           </div>
           <span className="h-8 shrink-0 border-l border-surface-border" />
           <span className="size-10 shrink-0 rounded-full bg-surface-hover" />
+          <HiChevronDown aria-hidden="true" className="size-4 text-foreground" />
+          
         </div>
       </div>
       <div className="mx-auto mt-4 flex max-w-375 items-center justify-between gap-3 rounded-b-md border-t border-surface-border pt-3">
-        {["Início", "Filmes", "Séries", "Animes"].map((item) => (
+        {["Início", "Filmes", "Séries", "Animes", "Perfil"].map((item) => (
           <span
             key={item}
             className="h-10 flex-1 rounded-lg bg-surface-hover"

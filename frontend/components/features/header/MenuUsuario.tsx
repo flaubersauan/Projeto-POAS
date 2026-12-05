@@ -118,7 +118,7 @@ function MenuUsuarioNaRota({ nome, email, fotoPerfilUrl }: MenuUsuarioProps) {
       try {
         await logout();
       } finally {
-        router.replace("/login");
+        router.replace("/home");
         router.refresh();
       }
     });
@@ -133,27 +133,28 @@ function MenuUsuarioNaRota({ nome, email, fotoPerfilUrl }: MenuUsuarioProps) {
         aria-expanded={aberto}
         aria-label="Menu do usuário"
         onClick={() => setAberto((estadoAtual) => !estadoAtual)}
-        className="relative flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full border border-surface-border bg-surface-hover text-foreground transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        className="cursor-pointer relative inline-flex h-10 shrink-0 items-center gap-2"
       >
-        {fotoPerfilUrl ? (
-          <Image
-            src={fotoPerfilUrl}
-            alt=""
-            fill
-            sizes="40px"
-            unoptimized
-            className="object-cover"
-          />
+        <span className="relative flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full border border-input-border bg-surface-hover text-foreground transition-colors hover:bg-surface-hover">          {fotoPerfilUrl ? (
+            <Image
+              src={fotoPerfilUrl}
+              alt=""
+              fill
+              sizes="40px"
+              unoptimized
+              className="object-cover"
+            />
+          ) : (
+            <HiUser aria-hidden="true" className="size-6" />
+          )}
+        </span>
+        {aberto ? (
+          <HiChevronUp aria-hidden="true" className="size-4 text-foreground" />
         ) : (
-          <HiUser aria-hidden="true" className="size-6" />
+          <HiChevronDown aria-hidden="true" className="size-4 text-foreground" />
         )}
       </button>
-      {aberto ? (
-        <HiChevronUp aria-hidden="true" className="size-4 text-foreground" />
-      ) : (
-        <HiChevronDown aria-hidden="true" className="size-4 text-foreground" />
-      )}
-
+      
       {aberto && (
         <div
           ref={menuRef}
@@ -207,7 +208,7 @@ function MenuUsuarioNaRota({ nome, email, fotoPerfilUrl }: MenuUsuarioProps) {
             role="menuitem"
             disabled={saindo}
             onClick={sair}
-            className="block w-full px-4 py-2 text-left text-primary transition-colors hover:bg-surface-hover focus-visible:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary disabled:cursor-wait disabled:opacity-70"
+            className="cursor-pointer block w-full px-4 py-2 text-left text-primary transition-colors hover:bg-surface-hover focus-visible:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary disabled:cursor-wait disabled:opacity-70"
           >
             {saindo ? "Saindo..." : "Sair"}
           </button>

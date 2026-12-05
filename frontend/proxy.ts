@@ -10,23 +10,23 @@ import {
 import { POST_REFRESH_URL } from './lib/routes/auth';
 import type { LoginResponse } from './lib/types/auth';
 
-function redirectToLogin(request: NextRequest) {
-    const response = NextResponse.redirect(new URL("/login", request.url));
+type RefreshedTokens = Pick<LoginResponse, "access_token" | "refresh_token">;
+
+function clearAuthCookies(response: NextResponse) {
     response.cookies.set(TOKEN_COOKIE_KEY, "", getAuthCookieOptions(0));
     response.cookies.set(REFRESH_TOKEN_COOKIE_KEY, "", getAuthCookieOptions(0));
     return response;
 }
 
-export default async function proxy(request: NextRequest) {
-    if (request.cookies.has(TOKEN_COOKIE_KEY)) {
-        return NextResponse.next();
-    }
+function redirectToLogin(request: NextRequest) {
+    return clearAuthCookies(
+        NextResponse.redirect(new URL("/login", request.url))
+    );
+}
 
-    const refreshToken = request.cookies.get(REFRESH_TOKEN_COOKIE_KEY)?.value;
-    if (!refreshToken) {
-        return redirectToLogin(request);
-    }
-
+async function refreshTokens(
+    refreshToken: string
+): Promise<RefreshedTokens | null> {
     try {
         const refreshResponse = await fetch(POST_REFRESH_URL(), {
             method: "POST",
@@ -36,39 +36,79 @@ export default async function proxy(request: NextRequest) {
         });
 
         if (!refreshResponse.ok) {
-            return redirectToLogin(request);
+            return null;
         }
 
         const tokens = (await refreshResponse.json()) as Partial<LoginResponse>;
         if (!tokens.access_token || !tokens.refresh_token) {
-            return redirectToLogin(request);
+            return null;
         }
 
-        request.cookies.set(TOKEN_COOKIE_KEY, tokens.access_token);
-        request.cookies.set(REFRESH_TOKEN_COOKIE_KEY, tokens.refresh_token);
-
-        const response = NextResponse.next({
-            request: { headers: request.headers },
-        });
-        response.cookies.set(
-            TOKEN_COOKIE_KEY,
-            tokens.access_token,
-            getAuthCookieOptions(JWT_EXPIRE_MINUTES * 60)
-        );
-        response.cookies.set(
-            REFRESH_TOKEN_COOKIE_KEY,
-            tokens.refresh_token,
-            getAuthCookieOptions(JWT_REFRESH_EXPIRE_DAYS * 24 * 60 * 60)
-        );
-        return response;
+        return {
+            access_token: tokens.access_token,
+            refresh_token: tokens.refresh_token,
+        };
     } catch {
-        return redirectToLogin(request);
+        return null;
     }
+}
+
+function continueWithRefreshedTokens(
+    request: NextRequest,
+    tokens: RefreshedTokens
+) {
+    request.cookies.set(TOKEN_COOKIE_KEY, tokens.access_token);
+    request.cookies.set(REFRESH_TOKEN_COOKIE_KEY, tokens.refresh_token);
+
+    const response = NextResponse.next({
+        request: { headers: request.headers },
+    });
+    response.cookies.set(
+        TOKEN_COOKIE_KEY,
+        tokens.access_token,
+        getAuthCookieOptions(JWT_EXPIRE_MINUTES * 60)
+    );
+    response.cookies.set(
+        REFRESH_TOKEN_COOKIE_KEY,
+        tokens.refresh_token,
+        getAuthCookieOptions(JWT_REFRESH_EXPIRE_DAYS * 24 * 60 * 60)
+    );
+    return response;
+}
+
+export default async function proxy(request: NextRequest) {
+    const rotaProtegida =
+        request.nextUrl.pathname === "/perfil" ||
+        request.nextUrl.pathname.startsWith("/perfil/");
+
+    if (request.cookies.has(TOKEN_COOKIE_KEY)) {
+        return NextResponse.next();
+    }
+
+    const refreshToken = request.cookies.get(REFRESH_TOKEN_COOKIE_KEY)?.value;
+    if (!refreshToken) {
+        return rotaProtegida
+            ? redirectToLogin(request)
+            : NextResponse.next();
+    }
+
+    const tokens = await refreshTokens(refreshToken);
+    if (!tokens) {
+        return rotaProtegida
+            ? redirectToLogin(request)
+            : clearAuthCookies(NextResponse.next());
+    }
+
+    return continueWithRefreshedTokens(request, tokens);
 }
 
 export const config = {
     matcher: [
-        "/perfil/favoritos",
-        "/perfil"
+        "/perfil",
+        "/perfil/:path*",
+        "/home",
+        "/filmes/:path*",
+        "/series/:path*",
+        "/animes/:path*"
     ]
 }

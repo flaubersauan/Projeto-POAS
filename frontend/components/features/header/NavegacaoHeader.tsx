@@ -8,9 +8,9 @@ import { HiFilm, HiHome, HiTv, HiUser } from "react-icons/hi2";
 
 const navItems = [
   { href: "/home", label: "Início", icon: HiHome, disponivel: true },
-  { href: "/filmes", label: "Filmes", icon: HiFilm, disponivel: true },
-  { href: "/series", label: "Séries", icon: HiTv, disponivel: true },
-  { href: "/animes", label: "Animes", icon: GiSharpShuriken, disponivel: true },
+  { href: "/filmes", label: "Filmes", icon: HiFilm, disponivel: false },
+  { href: "/series", label: "Séries", icon: HiTv, disponivel: false },
+  { href: "/animes", label: "Animes", icon: GiSharpShuriken, disponivel: false },
   {
     href: "/perfil",
     label: "Perfil",

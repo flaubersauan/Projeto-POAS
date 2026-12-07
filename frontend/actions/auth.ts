@@ -37,8 +37,8 @@ export async function logout() {
         if (refreshToken) {
             await axios.post(POST_LOGOUT_URL(), { refresh_token: refreshToken });
         }
-    } catch (error) {
-        console.error(error);
+    } catch {
+        console.error("Falha ao revogar o refresh token no backend.");
     } finally {
         await clearAuthCookies();
     }

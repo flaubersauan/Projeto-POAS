@@ -1,9 +1,12 @@
-import Header from "@/components/ui/Header";
+import { Suspense } from "react";
+import Header, { HeaderFallback } from "@/components/ui/Header";
 
 export default function Loading() {
   return (
     <>
-      <Header />
+      <Suspense fallback={<HeaderFallback />}>
+        <Header />
+      </Suspense>
       <main className="max-w-375 mx-auto w-full py-8 px-5 2xl:px-0">
         <h1 className="text-2xl my-2 font-bold border-b border-surface-border pb-2">
           Assistidos

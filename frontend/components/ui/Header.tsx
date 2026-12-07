@@ -1,63 +1,86 @@
-"use client";
-
+import { getCurrentUser } from "@/actions/auth";
+import AcoesVisitante from "@/components/features/header/AcoesVisitante";
+import MenuUsuario from "@/components/features/header/MenuUsuario";
+import NavegacaoHeader from "@/components/features/header/NavegacaoHeader";
 import Logo from "@/components/ui/Logo";
 import SearchBar from "@/components/ui/SearchBar";
+import type { Usuario } from "@/lib/types/usuario";
 import Link from "next/link";
-import clsx from "clsx";
-import { HiFilm, HiHome, HiUser, HiTv } from "react-icons/hi2";
-import { GiSharpShuriken } from "react-icons/gi";
-import { usePathname } from "next/navigation";
+import { HiChevronDown } from "react-icons/hi2";
 
-const navItems = [
-  { href: "/home", label: "Início", icon: HiHome },
-  { href: "/filmes", label: "Filmes", icon: HiFilm },
-  { href: "/series", label: "Séries", icon: HiTv },
-  { href: "/animes", label: "Animes", icon: GiSharpShuriken },
+export default async function Header() {
+  let usuario: Usuario | null = null;
 
-  // { href: "/assistidos", label: "Assistidos", icon: HiClock },
-  // { href: "/favoritos", label: "Favoritos", icon: HiHeart },
-  { href: "/perfil", label: "Perfil", icon: HiUser },
-];
+  try {
+    const resultado = await getCurrentUser();
+    if (resultado.success) {
+      usuario = resultado.data ?? null;
+    }
+  } catch {
+    usuario = null;
+  }
 
-export default function Header() {
-  const pathname = usePathname();
+  const autenticado = usuario !== null;
 
   return (
-    <header className="bg-surface font-sansation px-5 py-3 shadow-lg ">
-      <div className="mx-auto flex max-w-375 items-center gap-8">
-        <Link href="/home"><Logo /></Link>
-        <div className="ml-auto flex items-center gap-4">
-          <SearchBar />
-
-          {/* <button
-            type="button"
-            aria-label="Perfil do usuário"
-            className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full border border-white/10 bg-[radial-gradient(circle_at_30%_30%,#f7d3a4,#b47634_30%,#3b2d1e_80%)] text-sm font-bold text-[#111111] shadow-sm shadow-black/40"
-          >
-            U
-          </button> */}
+    <header className="bg-surface px-5 py-3 font-sansation shadow-lg">
+      <div className="mx-auto flex max-w-375 items-center gap-4 md:gap-8">
+        <Link href="/home" className="shrink-0 [&_img]:w-14 sm:[&_img]:w-3xs">
+          <Logo />
+        </Link>
+        <div className="ml-auto flex min-w-0 items-center justify-end gap-3 md:gap-4">
+          <div className="w-32 min-w-0 sm:w-56 md:w-72 lg:w-90">
+            <SearchBar />
+          </div>
+          <span
+            aria-hidden="true"
+            className="h-8 shrink-0 border-l border-surface-border"
+          />
+          {usuario ? (
+            <MenuUsuario
+              nome={usuario.nome}
+              email={usuario.email}
+              fotoPerfilUrl={usuario.foto_perfil_url}
+            />
+          ) : (
+            <AcoesVisitante />
+          )}
         </div>
       </div>
 
-      <nav className="mx-auto mt-4 flex max-w-375 items-center justify-between gap-3 rounded-b-md border-t border-surface-border pt-3">
-        {navItems.map(({ href, label, icon: Icon }) => (
-          <Link
-            key={label}
-            href={href}
-            className={clsx(
-              "group flex flex-1",
-              "items-center justify-center gap-2",
-              "rounded-lg px-3 py-2",
-              "transition-color",
-              "hover:bg-surface-hover hover:text-foreground",
-              pathname === href && "text-primary bg-surface-hover hover:text-primary underline" 
-            )}
-          >
-            <Icon className="size-4" />
-            <span>{label}</span>
-          </Link>
+      <NavegacaoHeader autenticado={autenticado} />
+    </header>
+  );
+}
+
+export function HeaderFallback() {
+  return (
+    <header
+      aria-busy="true"
+      className="bg-surface px-5 py-3 font-sansation shadow-lg"
+    >
+      <div className="mx-auto flex max-w-375 items-center gap-4 md:gap-8">
+        <Link href="/home" className="shrink-0 [&_img]:w-14 sm:[&_img]:w-3xs">
+          <Logo />
+        </Link>
+        <div className="ml-auto flex min-w-0 items-center justify-end gap-3 md:gap-4">
+          <div className="w-32 min-w-0 sm:w-56 md:w-72 lg:w-90">
+            <SearchBar />
+          </div>
+          <span className="h-8 shrink-0 border-l border-surface-border" />
+          <span className="size-10 shrink-0 rounded-full bg-surface-hover" />
+          <HiChevronDown aria-hidden="true" className="size-4 text-foreground" />
+          
+        </div>
+      </div>
+      <div className="mx-auto mt-4 flex max-w-375 items-center justify-between gap-3 rounded-b-md border-t border-surface-border pt-3">
+        {["Início", "Filmes", "Séries", "Animes", "Perfil"].map((item) => (
+          <span
+            key={item}
+            className="h-10 flex-1 rounded-lg bg-surface-hover"
+          />
         ))}
-      </nav>
+      </div>
     </header>
   );
 }

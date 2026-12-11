@@ -19,6 +19,7 @@ export interface TmdbPage<T> {
 
 export interface KitsuPagination {
     page: number;
+    total_pages: number;
     total_results: number;
     has_more: boolean;
 }

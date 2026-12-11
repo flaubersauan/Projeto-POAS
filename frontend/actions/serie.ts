@@ -4,8 +4,9 @@ import axios, { isAxiosError } from "axios";
 import type { ActionResult } from "@/lib/types/action-result";
 import type { TmdbPage } from "@/lib/types/pagination";
 import type { BackendError } from "@/lib/types/error";
-import { GET_SERIES_EM_ALTA_URL } from "@/lib/routes/serie";
-import { SerieListagem } from "@/lib/types/serie";
+import { GET_SERIES_EM_ALTA_URL, GET_SERIES_URL } from "@/lib/routes/serie";
+import type { ResultadosPesquisa } from "@/lib/types/pesquisa";
+import type { SerieListagem } from "@/lib/types/serie";
 
 export async function getSeriesEmAlta(
   page: number,
@@ -29,6 +30,36 @@ export async function getSeriesEmAlta(
       };
     }
 
+    throw error;
+  }
+}
+
+export async function getSeries({
+  busca,
+  page,
+}: {
+  busca: string;
+  page: number;
+}): Promise<ActionResult<ResultadosPesquisa<SerieListagem>>> {
+  try {
+    const response = await axios.get<TmdbPage<SerieListagem>>(GET_SERIES_URL(busca, page));
+    return {
+      success: true,
+      status: response.status,
+      data: {
+        data: response.data.data,
+        page: response.data.pagination.page,
+        totalPages: Math.min(response.data.pagination.total_pages, 500),
+      },
+    };
+  } catch (error) {
+    if (isAxiosError<BackendError>(error)) {
+      return {
+        success: false,
+        status: error.response?.status,
+        error: error.response?.data?.detail ?? "Erro ao pesquisar séries",
+      };
+    }
     throw error;
   }
 }

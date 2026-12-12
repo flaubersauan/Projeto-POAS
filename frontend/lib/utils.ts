@@ -23,6 +23,12 @@ export function parseOrdenacao(value?: string | string[]): OrdenacaoPorData {
     ?? OrdenacaoPorData.RECENTES;
 }
 
+export function getConteudoHref(tipo: TipoConteudo, id: number): string {
+  if (tipo === TipoConteudo.FILME) return `/filmes/${id}`;
+  if (tipo === TipoConteudo.SERIE) return `/series/${id}`;
+  return `/animes/${id}`;
+}
+
 export function getConteudoTitulos(conteudo: Conteudo): ConteudoTitulos {
   // Anime
   if ("titulo_canonico" in conteudo) {

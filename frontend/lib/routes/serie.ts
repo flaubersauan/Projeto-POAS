@@ -2,3 +2,6 @@ import { API_URL } from "./api";
 
 export const GET_SERIES_EM_ALTA_URL = (page: number) =>
   `${API_URL}/series/em-alta?page=${page}`;
+
+export const GET_SERIES_URL = (busca: string, page: number) =>
+  `${API_URL}/series?busca=${encodeURIComponent(busca)}&page=${page}`;

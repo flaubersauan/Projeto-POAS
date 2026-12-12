@@ -36,10 +36,9 @@ def buscar_animes(
 
     return KitsuPage(
         data=animes,
-        pagination=KitsuPagination(
+        pagination=KitsuPagination.build(
             page=paginacao.page,
             total_results=total_results,
-            has_more=paginacao.page * 20 < total_results,
         ),
     )
 
@@ -53,10 +52,9 @@ def listar_animes_em_alta(
 
     return KitsuPage(
         data=animes,
-        pagination=KitsuPagination(
+        pagination=KitsuPagination.build(
             page=paginacao.page,
             total_results=total_results,
-            has_more=paginacao.page * 20 < total_results,
         ),
     )
 
@@ -70,10 +68,9 @@ def listar_animes_populares(
 
     return KitsuPage(
         data=animes,
-        pagination=KitsuPagination(
+        pagination=KitsuPagination.build(
             page=paginacao.page,
             total_results=total_results,
-            has_more=paginacao.page * 20 < total_results,
         ),
     )
 
@@ -87,10 +84,9 @@ def listar_animes_em_breve(
 
     return KitsuPage(
         data=animes,
-        pagination=KitsuPagination(
+        pagination=KitsuPagination.build(
             page=paginacao.page,
             total_results=total_results,
-            has_more=paginacao.page * 20 < total_results,
         ),
     )
 
@@ -104,10 +100,9 @@ def listar_categorias(
 
     return KitsuPage(
         data=categorias,
-        pagination=KitsuPagination(
+        pagination=KitsuPagination.build(
             page=paginacao.page,
             total_results=total_results,
-            has_more=paginacao.page * 20 < total_results,
         ),
     )
 

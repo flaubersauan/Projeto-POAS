@@ -1,7 +1,8 @@
 "use server";
 
 import axios, { isAxiosError } from "axios";
-import { GET_FILMES_EM_ALTA_URL } from "@/lib/routes/filme";
+import { GET_FILMES_EM_ALTA_URL, GET_FILMES_URL } from "@/lib/routes/filme";
+import type { ResultadosPesquisa } from "@/lib/types/pesquisa";
 import type { ActionResult } from "@/lib/types/action-result";
 import type { FilmeListagem } from "@/lib/types/filme";
 import type { TmdbPage } from "@/lib/types/pagination";
@@ -29,6 +30,36 @@ export async function getFilmesEmAlta(
       };
     }
 
+    throw error;
+  }
+}
+
+export async function getFilmes({
+  busca,
+  page,
+}: {
+  busca: string;
+  page: number;
+}): Promise<ActionResult<ResultadosPesquisa<FilmeListagem>>> {
+  try {
+    const response = await axios.get<TmdbPage<FilmeListagem>>(GET_FILMES_URL(busca, page));
+    return {
+      success: true,
+      status: response.status,
+      data: {
+        data: response.data.data,
+        page: response.data.pagination.page,
+        totalPages: Math.min(response.data.pagination.total_pages, 500),
+      },
+    };
+  } catch (error) {
+    if (isAxiosError<BackendError>(error)) {
+      return {
+        success: false,
+        status: error.response?.status,
+        error: error.response?.data?.detail ?? "Erro ao pesquisar filmes",
+      };
+    }
     throw error;
   }
 }

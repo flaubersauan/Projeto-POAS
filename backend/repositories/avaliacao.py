@@ -1,10 +1,12 @@
 from typing import Annotated
+from decimal import Decimal, ROUND_HALF_UP
 
 from fastapi import Depends
-from sqlalchemy import and_, or_, select
+from sqlalchemy import and_, func, or_, select
 
 from database import SessionDep
 from models import Avaliacao, Usuario, Conteudo
+from models.conteudo import TipoConteudo
 from schemas.pagination.cursor import OrdenacaoCursor
 
 
@@ -112,6 +114,41 @@ class AvaliacaoRepository:
                 Avaliacao.conteudo_id == conteudo.id,
             )
         )
+
+    def get_resumo_avaliacoes(
+        self, id_externo: int, tipo: TipoConteudo
+    ) -> tuple[float | None, int, dict[float, int]]:
+        """Agrega média e distribuição das avaliações sem carregar suas linhas."""
+        rows = self.session.execute(
+            select(
+                Avaliacao.estrelas,
+                func.count(Avaliacao.id),
+                func.avg(Avaliacao.estrelas),
+            )
+            .join(Conteudo, Conteudo.id == Avaliacao.conteudo_id)
+            .where(Conteudo.id_externo == id_externo, Conteudo.tipo == tipo)
+            .group_by(Avaliacao.estrelas)
+        ).all()
+
+        distribuicao = {estrela / 2: 0 for estrela in range(1, 11)}
+        total = 0
+        soma_ponderada = Decimal("0")
+        for estrelas, quantidade, media_grupo in rows:
+            quantidade = int(quantidade)
+            total += quantidade
+            soma_ponderada += Decimal(str(media_grupo)) * quantidade
+            distribuicao[float(estrelas)] = quantidade
+
+        media = (
+            float(
+                (soma_ponderada / total).quantize(
+                    Decimal("0.1"), rounding=ROUND_HALF_UP
+                )
+            )
+            if total
+            else None
+        )
+        return media, total, distribuicao
 
     def create_avaliacao(self, avaliacao: Avaliacao) -> Avaliacao:
         self.session.add(avaliacao)

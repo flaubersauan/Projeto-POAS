@@ -12,6 +12,8 @@ from schemas.avaliacao import (
     AvaliacaoUsuarioRead,
     AvaliacaoCreate,
     AvaliacaoUpdate,
+    AvaliacaoResumoRead,
+    AvaliacaoDistribuicaoItem,
 )
 from services.usuario import UsuarioServiceDep
 from services.conteudo import ConteudoServiceDep
@@ -37,6 +39,24 @@ class AvaliacaoService:
         self.serie_service = serie_service
         self.filme_service = filme_service
         self.anime_service = anime_service
+
+    def get_resumo_avaliacoes(
+        self, id_externo: int, tipo: TipoConteudo
+    ) -> AvaliacaoResumoRead:
+        """Retorna a média e a distribuição pública das avaliações do conteúdo."""
+        media, total, contagens = self.avaliacao_repository.get_resumo_avaliacoes(
+            id_externo, tipo
+        )
+        return AvaliacaoResumoRead(
+            media=media,
+            total=total,
+            distribuicao=[
+                AvaliacaoDistribuicaoItem(
+                    estrelas=estrela, quantidade=contagens[estrela]
+                )
+                for estrela in (passo / 2 for passo in range(1, 11))
+            ],
+        )
 
     def list_avaliacoes_usuario(
         self,

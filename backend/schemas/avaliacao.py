@@ -47,5 +47,22 @@ class AvaliacaoConteudoRead(AvaliacaoBase):
     usuario: UsuarioAvaliacao
 
 
+class AvaliacaoDistribuicaoItem(Base):
+    estrelas: float
+    quantidade: int
+
+
+class AvaliacaoResumoRead(Base):
+    media: float | None
+    total: int
+    distribuicao: list[AvaliacaoDistribuicaoItem]
+
+
+class EstadoUsuarioConteudoRead(Base):
+    favorito: bool
+    assistido: bool
+    avaliacao: AvaliacaoBase | None
+
+
 class AvaliacaoUsuarioRead(AvaliacaoBase):
     conteudo: ConteudoAvaliacao

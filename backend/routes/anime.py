@@ -19,7 +19,11 @@ from schemas.avaliacao import (
     AvaliacaoBase,
     AvaliacaoConteudoRead,
     AvaliacaoUpdate,
+    AvaliacaoResumoRead,
+    EstadoUsuarioConteudoRead,
 )
+from models.conteudo import TipoConteudo
+from services import ConteudoEstadoServiceDep
 
 animes_router = APIRouter(prefix="/animes", tags=["animes"])
 
@@ -110,6 +114,34 @@ def listar_categorias(
 @animes_router.get("/{anime_id}", response_model=AnimeRead)
 def buscar_anime_id(anime_id: int, anime_service: AnimeServiceDep):
     return anime_service.get_anime(anime_id=anime_id)
+
+
+@animes_router.get(
+    "/{anime_id}/avaliacoes/resumo",
+    response_model=AvaliacaoResumoRead,
+    summary="Obter resumo das avaliações do anime",
+)
+def obter_resumo_avaliacoes_anime(
+    anime_id: int, avaliacao_service: AvaliacaoServiceDep
+):
+    """Retorna média e distribuição das avaliações públicas do anime."""
+    return avaliacao_service.get_resumo_avaliacoes(anime_id, TipoConteudo.ANIME)
+
+
+@animes_router.get(
+    "/{anime_id}/meu-estado",
+    response_model=EstadoUsuarioConteudoRead,
+    summary="Obter estado do usuário no anime",
+)
+def obter_estado_usuario_anime(
+    anime_id: int,
+    current_user: CurrentUsuarioDep,
+    conteudo_estado_service: ConteudoEstadoServiceDep,
+):
+    """Retorna se o usuário autenticado favoritou, assistiu ou avaliou o anime."""
+    return conteudo_estado_service.get_estado_usuario(
+        anime_id, TipoConteudo.ANIME, current_user
+    )
 
 
 @animes_router.get(

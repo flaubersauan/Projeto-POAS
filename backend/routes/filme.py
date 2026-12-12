@@ -11,7 +11,11 @@ from schemas.avaliacao import (
     AvaliacaoBase,
     AvaliacaoConteudoRead,
     AvaliacaoUpdate,
+    AvaliacaoResumoRead,
+    EstadoUsuarioConteudoRead,
 )
+from models.conteudo import TipoConteudo
+from services import ConteudoEstadoServiceDep
 
 filmes_router = APIRouter(prefix="/filmes", tags=["filmes"])
 
@@ -108,6 +112,34 @@ def listar_generos_filmes(filme_service: FilmeServiceDep):
 @filmes_router.get("/{filme_id}", response_model=FilmeRead)
 def buscar_filme_id(filme_id: int, filme_service: FilmeServiceDep):
     return filme_service.get_filme(filme_id=filme_id)
+
+
+@filmes_router.get(
+    "/{filme_id}/avaliacoes/resumo",
+    response_model=AvaliacaoResumoRead,
+    summary="Obter resumo das avaliações do filme",
+)
+def obter_resumo_avaliacoes_filme(
+    filme_id: int, avaliacao_service: AvaliacaoServiceDep
+):
+    """Retorna média e distribuição das avaliações públicas do filme."""
+    return avaliacao_service.get_resumo_avaliacoes(filme_id, TipoConteudo.FILME)
+
+
+@filmes_router.get(
+    "/{filme_id}/meu-estado",
+    response_model=EstadoUsuarioConteudoRead,
+    summary="Obter estado do usuário no filme",
+)
+def obter_estado_usuario_filme(
+    filme_id: int,
+    current_user: CurrentUsuarioDep,
+    conteudo_estado_service: ConteudoEstadoServiceDep,
+):
+    """Retorna se o usuário autenticado favoritou, assistiu ou avaliou o filme."""
+    return conteudo_estado_service.get_estado_usuario(
+        filme_id, TipoConteudo.FILME, current_user
+    )
 
 
 @filmes_router.get(

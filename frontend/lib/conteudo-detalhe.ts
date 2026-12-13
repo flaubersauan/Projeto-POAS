@@ -105,7 +105,6 @@ export function normalizarConteudoDetalhe(
       generos,
       selos: [
         "Anime",
-        ...(periodo ? [periodo] : []),
         ...generos,
       ],
       categorias: conteudo.categorias
@@ -137,7 +136,7 @@ export function normalizarConteudoDetalhe(
       capa: conteudo.imagens.capa,
       descricao: conteudo.descricao,
       generos,
-      selos: ["Série", ...(inicio ? [inicio] : []), ...generos],
+      selos: ["Série", ...generos],
       categorias: [],
       informacoes,
       temporadas: conteudo.temporadas.map((temporada) => ({
@@ -166,7 +165,6 @@ export function normalizarConteudoDetalhe(
     generos,
     selos: [
       "Filme",
-      ...(ano(conteudo.data_lancamento) ? [ano(conteudo.data_lancamento)!] : []),
       ...generos,
     ],
     categorias: [],

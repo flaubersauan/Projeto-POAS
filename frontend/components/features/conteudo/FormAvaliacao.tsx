@@ -84,7 +84,7 @@ export default function FormAvaliacao({
               type="submit"
               disabled={enviando}
               aria-label={enviando ? "Enviando avaliação" : "Enviar avaliação"}
-              className="absolute bottom-3 right-3 flex size-9 items-center justify-center rounded-full bg-primary text-primary-foreground transition-colors hover:bg-primary-hover disabled:cursor-wait disabled:opacity-60"
+              className="cursor-pointer absolute bottom-3 right-3 flex size-9 items-center justify-center rounded-full bg-primary text-primary-foreground transition-colors hover:bg-primary-hover disabled:cursor-wait disabled:opacity-60"
             >
               <HiOutlinePaperAirplane aria-hidden="true" className="size-5" />
             </button>

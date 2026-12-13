@@ -1,4 +1,4 @@
-import { getCurrentUser } from "@/actions/auth";
+import { getCurrentUserCacheado } from "@/lib/current-user";
 import AcoesVisitante from "@/components/features/header/AcoesVisitante";
 import MenuUsuario from "@/components/features/header/MenuUsuario";
 import NavegacaoHeader from "@/components/features/header/NavegacaoHeader";
@@ -12,7 +12,7 @@ export default async function Header() {
   let usuario: Usuario | null = null;
 
   try {
-    const resultado = await getCurrentUser();
+    const resultado = await getCurrentUserCacheado();
     if (resultado.success) {
       usuario = resultado.data ?? null;
     }

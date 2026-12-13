@@ -33,5 +33,10 @@ export const POST_FAVORITO_URL = (tipo: TipoConteudo, id: number) =>
 export const POST_ASSISTIDO_URL = (tipo: TipoConteudo, id: number) =>
   `${getConteudoUrl(tipo, id)}/assistidos`;
 
+export const POST_AVALIACAO_URL = (tipo: TipoConteudo, id: number) =>
+  `${getConteudoUrl(tipo, id)}/avaliacoes`;
+
 export const DELETE_FAVORITO_URL = POST_FAVORITO_URL;
 export const DELETE_ASSISTIDO_URL = POST_ASSISTIDO_URL;
+export const PATCH_AVALIACAO_URL = POST_AVALIACAO_URL;
+export const DELETE_AVALIACAO_URL = POST_AVALIACAO_URL;

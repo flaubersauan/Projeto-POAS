@@ -5,12 +5,13 @@ import CarouselSection from "@/components/ui/CarouselSection";
 import type { ActionResult } from "@/lib/types/action-result";
 import type { TmdbPage, TmdbPagination } from "@/lib/types/pagination";
 import { useState } from "react";
-import { Conteudo } from "@/lib/types/conteudo";
+import { Conteudo, TipoConteudo } from "@/lib/types/conteudo";
 import CardConteudo from "./CardConteudo";
 
 
 interface ConteudosCarouselProps<T extends Conteudo> {
   title: string;
+  tipo: TipoConteudo;
   loading?: "eager" | "lazy";
   conteudos: T[];
   pagination?: TmdbPagination;
@@ -22,6 +23,7 @@ interface ConteudosCarouselProps<T extends Conteudo> {
 
 export default function ConteudosCarousel<T extends Conteudo>({
   title,
+  tipo,
   loading,
   conteudos,
   pagination,
@@ -70,7 +72,9 @@ export default function ConteudosCarousel<T extends Conteudo>({
       onScrollPrevious={scrollPrevious}
       onScrollNext={scrollNext}
       onAfterChange={handleAfterChange}
-      renderItem={(conteudo) => <CardConteudo conteudo={conteudo} loading={loading}/>}
+      renderItem={(conteudo) => (
+        <CardConteudo conteudo={conteudo} loading={loading} tipo={tipo} />
+      )}
     />
   );
 }

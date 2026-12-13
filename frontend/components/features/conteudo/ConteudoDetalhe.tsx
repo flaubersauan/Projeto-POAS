@@ -1,10 +1,11 @@
 import { getAvaliacoesConteudo, getResumoAvaliacoes } from "@/actions/avaliacao";
 import { getEstadoUsuario } from "@/actions/conteudo";
-import Button from "@/components/ui/Button";
 import EstrelasAvaliacao from "@/components/ui/EstrelasAvaliacao";
+import ImagemConteudo from "@/components/ui/ImagemConteudo";
 import Header, { HeaderFallback } from "@/components/ui/Header";
 import { ConteudoAcoes } from "@/components/features/conteudo/ConteudoAcoes";
 import AvaliacoesConteudo from "@/components/features/conteudo/AvaliacoesConteudo";
+import BotaoAvaliar from "@/components/features/conteudo/BotaoAvaliar";
 import {
   normalizarConteudoDetalhe,
 } from "@/lib/conteudo-detalhe";
@@ -18,10 +19,10 @@ import type { TipoConteudo } from "@/lib/types/conteudo";
 import type { CursorPage } from "@/lib/types/pagination";
 import { OrdenacaoPorData } from "@/lib/types/ordenacao";
 import { formatActionError } from "@/lib/utils";
-import Image from "next/image";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { HiFilm } from "react-icons/hi2";
+import { getCurrentUserCacheado } from "@/lib/current-user";
+import type { Usuario } from "@/lib/types/usuario";
 
 async function protegerFalha<T>(
   requisicao: Promise<ActionResult<T>>,
@@ -38,21 +39,14 @@ async function protegerFalha<T>(
 function Cartaz({ capa, titulo }: { capa: string | null; titulo: string }) {
   return (
     <div className="relative aspect-2/3 w-full overflow-hidden rounded-lg bg-surface-hover">
-      {capa ? (
-        <Image
-          src={capa}
-          alt={`Capa de ${titulo}`}
-          fill
-          sizes="(max-width: 640px) 45vw, 220px"
-          className="object-cover"
-          priority
-        />
-      ) : (
-        <div className="flex h-full flex-col items-center justify-center gap-3 text-foreground-muted">
-          <HiFilm aria-hidden="true" className="size-12" />
-          <span className="px-3 text-center text-sm">Capa indisponível</span>
-        </div>
-      )}
+      <ImagemConteudo
+        src={capa}
+        alt={`Capa de ${titulo}`}
+        fill
+        sizes="(max-width: 640px) 45vw, 220px"
+        className="object-cover"
+        priority
+      />
     </div>
   );
 }
@@ -74,19 +68,13 @@ function CardTemporadas({
             className="flex gap-4 rounded-lg border border-surface-border bg-background p-3"
           >
             <div className="relative aspect-2/3 w-20 shrink-0 overflow-hidden rounded-md bg-surface-hover">
-              {temporada.capa ? (
-                <Image
-                  src={temporada.capa}
-                  alt={`Capa de ${temporada.nome}`}
-                  fill
-                  sizes="80px"
-                  className="object-cover"
-                />
-              ) : (
-                <div className="flex h-full items-center justify-center text-foreground-muted">
-                  <HiFilm aria-hidden="true" className="size-8" />
-                </div>
-              )}
+              <ImagemConteudo
+                src={temporada.capa}
+                alt={`Capa de ${temporada.nome}`}
+                fill
+                sizes="80px"
+                className="object-cover"
+              />
             </div>
             <div className="min-w-0">
               <h3 className="font-semibold">{temporada.nome}</h3>
@@ -124,7 +112,7 @@ export default async function ConteudoDetalhe({
   const conteudo = detalheResultado.data;
   const model = normalizarConteudoDetalhe(conteudo);
 
-  const [resumoResultado, estadoResultado, avaliacoesResultado] =
+  const [resumoResultado, estadoResultado, avaliacoesResultado, usuarioResultado] =
     await Promise.all([
       protegerFalha(
         getResumoAvaliacoes(tipo, id),
@@ -141,6 +129,10 @@ export default async function ConteudoDetalhe({
         }),
         "Não foi possível carregar as avaliações.",
       ),
+      protegerFalha(
+        getCurrentUserCacheado(),
+        "Não foi possível identificar o usuário atual.",
+      ),
     ]);
 
   const resumo = resumoResultado.success ? resumoResultado.data : undefined;
@@ -150,6 +142,8 @@ export default async function ConteudoDetalhe({
   const avaliacoes = avaliacoesResultado.success
     ? avaliacoesResultado.data
     : undefined;
+  const usuarioAtual: Usuario | null =
+    usuarioResultado.success ? usuarioResultado.data ?? null : null;
   const erroResumo = resumoResultado.success
     ? resumo
       ? undefined
@@ -242,21 +236,19 @@ export default async function ConteudoDetalhe({
             )}
 
             <div className="mt-5 flex flex-wrap gap-3">
-              <Button
-                type="button"
-                variant="primary"
-                disabled
-                title="Em breve"
-                className="cursor-not-allowed opacity-60"
-              >
-                Avaliar <span className="ml-1 text-xs">Em breve</span>
-              </Button>
+              <BotaoAvaliar
+                tipo={tipo}
+                id={id}
+                titulo={model.titulo}
+                autenticado={usuarioAtual !== null}
+                avaliacao={estadoInicial.avaliacao}
+              />
               <ConteudoAcoes
                 tipo={tipo}
                 id={id}
                 favoritoInicial={estadoInicial.favorito}
                 assistidoInicial={estadoInicial.assistido}
-                autenticado={estadoResultado.status !== 401}
+                autenticado={usuarioAtual !== null}
               />
             </div>
             {erroEstado && (
@@ -290,6 +282,9 @@ export default async function ConteudoDetalhe({
               avaliacoesIniciais={listaAvaliacoes.data}
               paginacaoInicial={listaAvaliacoes.pagination}
               erroInicial={erroAvaliacoes}
+              usuarioAtual={usuarioAtual}
+              minhaAvaliacao={estadoInicial.avaliacao}
+              autenticado={usuarioAtual !== null}
             />
           </section>
 

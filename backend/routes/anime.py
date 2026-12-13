@@ -173,7 +173,7 @@ def criar_avaliacao_do_anime(
     avaliacao_service: AvaliacaoServiceDep,
 ):
     return avaliacao_service.create_avaliacao(
-        avaliacao, anime_id, current_user.id, tipo_conteudo="anime"
+        avaliacao, anime_id, current_user.id, tipo_conteudo=TipoConteudo.ANIME
     )
 
 
@@ -185,7 +185,7 @@ def atualizar_avaliacao_do_anime(
     avaliacao_service: AvaliacaoServiceDep,
 ):
     return avaliacao_service.update_avaliacao(
-        avaliacao, anime_id, current_user.id, tipo_conteudo="anime"
+        avaliacao, anime_id, current_user.id, tipo_conteudo=TipoConteudo.ANIME
     )
 
 
@@ -195,7 +195,9 @@ def remover_avaliacao_do_anime(
     current_user: CurrentUsuarioDep,
     avaliacao_service: AvaliacaoServiceDep,
 ):
-    avaliacao_service.delete_avaliacao(anime_id, current_user.id, tipo_conteudo="anime")
+    avaliacao_service.delete_avaliacao(
+        anime_id, current_user.id, tipo_conteudo=TipoConteudo.ANIME
+    )
 
 
 @animes_router.post("/{anime_id}/favoritos", status_code=status.HTTP_204_NO_CONTENT)

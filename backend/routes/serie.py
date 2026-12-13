@@ -150,7 +150,7 @@ def criar_avaliacao_da_serie(
     avaliacao_service: AvaliacaoServiceDep,
 ):
     return avaliacao_service.create_avaliacao(
-        avaliacao, serie_id, current_user.id, tipo_conteudo="serie"
+        avaliacao, serie_id, current_user.id, tipo_conteudo=TipoConteudo.SERIE
     )
 
 
@@ -162,7 +162,7 @@ def atualizar_avaliacao_da_serie(
     avaliacao_service: AvaliacaoServiceDep,
 ):
     return avaliacao_service.update_avaliacao(
-        avaliacao, serie_id, current_user.id, tipo_conteudo="serie"
+        avaliacao, serie_id, current_user.id, tipo_conteudo=TipoConteudo.SERIE
     )
 
 
@@ -172,7 +172,9 @@ def remover_avaliacao_da_serie(
     current_user: CurrentUsuarioDep,
     avaliacao_service: AvaliacaoServiceDep,
 ):
-    avaliacao_service.delete_avaliacao(serie_id, current_user.id, "serie")
+    avaliacao_service.delete_avaliacao(
+        serie_id, current_user.id, tipo_conteudo=TipoConteudo.SERIE
+    )
 
 
 @series_router.post("/{serie_id}/favoritos", status_code=status.HTTP_204_NO_CONTENT)

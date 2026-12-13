@@ -1,11 +1,18 @@
 "use client";
 
 import { getAvaliacoesConteudo } from "@/actions/avaliacao";
+import { logout } from "@/actions/auth";
+import { postAvaliacao } from "@/actions/avaliacao";
+import FormAvaliacao from "@/components/features/conteudo/FormAvaliacao";
+import MinhaAvaliacao from "@/components/features/conteudo/MinhaAvaliacao";
 import Button from "@/components/ui/Button";
 import EstrelasAvaliacao from "@/components/ui/EstrelasAvaliacao";
 import FiltroOrdemRecentes from "@/components/ui/filtros/FiltroOrdemRecentes";
 import { formatarDataConteudo } from "@/lib/conteudo-detalhe";
-import type { AvaliacaoConteudo } from "@/lib/types/avaliacao";
+import type {
+  AvaliacaoConteudo,
+  AvaliacaoConteudoBase,
+} from "@/lib/types/avaliacao";
 import type { TipoConteudo } from "@/lib/types/conteudo";
 import type { CursorPagination } from "@/lib/types/pagination";
 import { OrdenacaoPorData } from "@/lib/types/ordenacao";
@@ -13,6 +20,12 @@ import { formatActionError } from "@/lib/utils";
 import Image from "next/image";
 import { useRef, useState } from "react";
 import { HiUser } from "react-icons/hi2";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useTransition } from "react";
+import { alert } from "@/lib/alert";
+import type { AvaliacaoFormData } from "@/lib/schemas/avaliacao";
+import type { Usuario } from "@/lib/types/usuario";
 
 interface AvaliacoesConteudoProps {
   tipo: TipoConteudo;
@@ -20,6 +33,9 @@ interface AvaliacoesConteudoProps {
   avaliacoesIniciais: AvaliacaoConteudo[];
   paginacaoInicial: CursorPagination;
   erroInicial?: string;
+  usuarioAtual?: Usuario | null;
+  minhaAvaliacao?: AvaliacaoConteudoBase | null;
+  autenticado: boolean;
 }
 
 export default function AvaliacoesConteudo({
@@ -28,13 +44,26 @@ export default function AvaliacoesConteudo({
   avaliacoesIniciais,
   paginacaoInicial,
   erroInicial,
+  usuarioAtual,
+  minhaAvaliacao,
+  autenticado,
 }: AvaliacoesConteudoProps) {
-  const [avaliacoes, setAvaliacoes] = useState(avaliacoesIniciais);
+  const usuarioAtualId = usuarioAtual?.id;
+  const [avaliacoes, setAvaliacoes] = useState(
+    avaliacoesIniciais.filter(
+      (avaliacao) => avaliacao.usuario.id !== usuarioAtualId,
+    ),
+  );
   const [paginacao, setPaginacao] = useState(paginacaoInicial);
   const [ordenacao, setOrdenacao] = useState(OrdenacaoPorData.RECENTES);
   const [erro, setErro] = useState(erroInicial);
   const [carregando, setCarregando] = useState(false);
   const carregamentoEmAndamento = useRef(false);
+  const [enviandoInline, setEnviandoInline] = useState(false);
+  const [anuncioInline, setAnuncioInline] = useState("");
+  const [formularioInlineVersao, setFormularioInlineVersao] = useState(0);
+  const router = useRouter();
+  const [, iniciarTransicao] = useTransition();
 
   async function carregar(
     cursor: number,
@@ -61,11 +90,14 @@ export default function AvaliacoesConteudo({
 
       const novaPagina = resultado.data;
       setAvaliacoes((atuais) => {
-        if (!anexar) return novaPagina.data;
+        const dadosFiltrados = novaPagina.data.filter(
+          (avaliacao) => avaliacao.usuario.id !== usuarioAtualId,
+        );
+        if (!anexar) return dadosFiltrados;
         const idsExistentes = new Set(atuais.map((avaliacao) => avaliacao.id));
         return [
           ...atuais,
-          ...novaPagina.data.filter(
+          ...dadosFiltrados.filter(
             (avaliacao) => !idsExistentes.has(avaliacao.id),
           ),
         ];
@@ -91,8 +123,84 @@ export default function AvaliacoesConteudo({
     void carregar(0, novaOrdenacao, false);
   }
 
+  async function enviarInline(dados: AvaliacaoFormData) {
+    setEnviandoInline(true);
+    try {
+      const resultado = await postAvaliacao(tipo, id, {
+        estrelas: dados.estrelas,
+        comentario: dados.comentario?.trim() || null,
+      });
+      if (resultado.status === 401) {
+        await logout();
+        router.push("/login");
+        return;
+      }
+      if (resultado.status === 409) {
+        iniciarTransicao(() => router.refresh());
+        await alert.fire({
+          icon: "info",
+          title: "Avaliação já existente",
+          text: "Você já avaliou este conteúdo.",
+        });
+        return;
+      }
+      if (!resultado.success) {
+        await alert.fire({
+          icon: "error",
+          title: "Erro ao enviar avaliação",
+          text: formatActionError(resultado.error),
+        });
+        return;
+      }
+      setAnuncioInline("Avaliação enviada");
+      setFormularioInlineVersao((versao) => versao + 1);
+      iniciarTransicao(() => router.refresh());
+    } catch {
+      await alert.fire({
+        icon: "error",
+        title: "Erro ao enviar avaliação",
+        text: "Não foi possível enviar a avaliação. Tente novamente.",
+      });
+    } finally {
+      setEnviandoInline(false);
+    }
+  }
+
   return (
     <div aria-busy={carregando}>
+      {autenticado && usuarioAtual && !minhaAvaliacao && (
+        <div className="mb-5">
+          <FormAvaliacao
+            key={formularioInlineVersao}
+            onSubmit={enviarInline}
+            enviando={enviandoInline}
+            variante="inline"
+          />
+        </div>
+      )}
+      {autenticado && usuarioAtual && minhaAvaliacao && (
+        <div className="mb-5">
+          <MinhaAvaliacao
+            tipo={tipo}
+            id={id}
+            usuario={usuarioAtual}
+            avaliacao={minhaAvaliacao}
+          />
+        </div>
+      )}
+      {!autenticado && (
+        <div className="mb-5 text-center">
+          <Link
+            href="/login"
+            className="inline-flex rounded-lg bg-primary px-4 py-2 text-sm text-primary-foreground hover:bg-primary-hover"
+          >
+            Entre para avaliar
+          </Link>
+        </div>
+      )}
+      <span className="sr-only" role="status" aria-live="polite">
+        {anuncioInline}
+      </span>
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <FiltroOrdemRecentes
           ariaLabel="Ordenar avaliações"
@@ -148,6 +256,7 @@ export default function AvaliacoesConteudo({
                       dateTime={avaliacao.data_criacao}
                     >
                       {formatarDataConteudo(avaliacao.data_criacao)}
+                      {avaliacao.data_atualizacao ? " (editada)" : ""}
                     </time>
                   </div>
                   <EstrelasAvaliacao

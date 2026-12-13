@@ -25,6 +25,11 @@ export interface AvaliacaoConteudoBase {
   data_atualizacao: string | null;
 }
 
+export interface AvaliacaoPayload {
+  estrelas: number;
+  comentario: string | null;
+}
+
 export interface AvaliacaoConteudo extends AvaliacaoConteudoBase {
   usuario: {
     id: number;

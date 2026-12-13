@@ -171,7 +171,7 @@ def criar_avaliacao_do_filme(
     avaliacao_service: AvaliacaoServiceDep,
 ):
     return avaliacao_service.create_avaliacao(
-        avaliacao, filme_id, current_user.id, tipo_conteudo="filme"
+        avaliacao, filme_id, current_user.id, tipo_conteudo=TipoConteudo.FILME
     )
 
 
@@ -183,7 +183,7 @@ def atualizar_avaliacao_do_filme(
     avaliacao_service: AvaliacaoServiceDep,
 ):
     return avaliacao_service.update_avaliacao(
-        avaliacao, filme_id, current_user.id, tipo_conteudo="filme"
+        avaliacao, filme_id, current_user.id, tipo_conteudo=TipoConteudo.FILME
     )
 
 
@@ -194,7 +194,9 @@ def remover_avaliacao_do_filme(
     avaliacao_service: AvaliacaoServiceDep,
 ):
 
-    avaliacao_service.delete_avaliacao(filme_id, current_user.id, tipo_conteudo="filme")
+    avaliacao_service.delete_avaliacao(
+        filme_id, current_user.id, tipo_conteudo=TipoConteudo.FILME
+    )
 
 
 @filmes_router.post("/{filme_id}/favoritos", status_code=status.HTTP_204_NO_CONTENT)

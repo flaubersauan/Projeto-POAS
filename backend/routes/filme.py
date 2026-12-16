@@ -11,7 +11,11 @@ from schemas.avaliacao import (
     AvaliacaoBase,
     AvaliacaoConteudoRead,
     AvaliacaoUpdate,
+    AvaliacaoResumoRead,
+    EstadoUsuarioConteudoRead,
 )
+from models.conteudo import TipoConteudo
+from services import ConteudoEstadoServiceDep
 
 filmes_router = APIRouter(prefix="/filmes", tags=["filmes"])
 
@@ -111,6 +115,34 @@ def buscar_filme_id(filme_id: int, filme_service: FilmeServiceDep):
 
 
 @filmes_router.get(
+    "/{filme_id}/avaliacoes/resumo",
+    response_model=AvaliacaoResumoRead,
+    summary="Obter resumo das avaliações do filme",
+)
+def obter_resumo_avaliacoes_filme(
+    filme_id: int, avaliacao_service: AvaliacaoServiceDep
+):
+    """Retorna média e distribuição das avaliações públicas do filme."""
+    return avaliacao_service.get_resumo_avaliacoes(filme_id, TipoConteudo.FILME)
+
+
+@filmes_router.get(
+    "/{filme_id}/meu-estado",
+    response_model=EstadoUsuarioConteudoRead,
+    summary="Obter estado do usuário no filme",
+)
+def obter_estado_usuario_filme(
+    filme_id: int,
+    current_user: CurrentUsuarioDep,
+    conteudo_estado_service: ConteudoEstadoServiceDep,
+):
+    """Retorna se o usuário autenticado favoritou, assistiu ou avaliou o filme."""
+    return conteudo_estado_service.get_estado_usuario(
+        filme_id, TipoConteudo.FILME, current_user
+    )
+
+
+@filmes_router.get(
     "/{filme_id}/avaliacoes", response_model=CursorPage[AvaliacaoConteudoRead]
 )
 def listar_avaliacoes_do_filme(
@@ -139,7 +171,7 @@ def criar_avaliacao_do_filme(
     avaliacao_service: AvaliacaoServiceDep,
 ):
     return avaliacao_service.create_avaliacao(
-        avaliacao, filme_id, current_user.id, tipo_conteudo="filme"
+        avaliacao, filme_id, current_user.id, tipo_conteudo=TipoConteudo.FILME
     )
 
 
@@ -151,7 +183,7 @@ def atualizar_avaliacao_do_filme(
     avaliacao_service: AvaliacaoServiceDep,
 ):
     return avaliacao_service.update_avaliacao(
-        avaliacao, filme_id, current_user.id, tipo_conteudo="filme"
+        avaliacao, filme_id, current_user.id, tipo_conteudo=TipoConteudo.FILME
     )
 
 
@@ -162,7 +194,9 @@ def remover_avaliacao_do_filme(
     avaliacao_service: AvaliacaoServiceDep,
 ):
 
-    avaliacao_service.delete_avaliacao(filme_id, current_user.id, tipo_conteudo="filme")
+    avaliacao_service.delete_avaliacao(
+        filme_id, current_user.id, tipo_conteudo=TipoConteudo.FILME
+    )
 
 
 @filmes_router.post("/{filme_id}/favoritos", status_code=status.HTTP_204_NO_CONTENT)

@@ -1,11 +1,3 @@
-import { TipoConteudo } from "@/lib/types/conteudo";
-import { API_URL } from "./api";
+import { DELETE_ASSISTIDO_URL } from "./conteudo";
 
-const RECURSOS_ASSISTIDO: Record<TipoConteudo, string> = {
-  [TipoConteudo.FILME]: "filmes",
-  [TipoConteudo.SERIE]: "series",
-  [TipoConteudo.ANIME]: "animes",
-};
-
-export const DELETE_ASSISTIDO_URL = (tipo: TipoConteudo, id: number) =>
-  `${API_URL}/${RECURSOS_ASSISTIDO[tipo]}/${id}/assistidos`;
+export { DELETE_ASSISTIDO_URL };

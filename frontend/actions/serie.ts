@@ -4,9 +4,26 @@ import axios, { isAxiosError } from "axios";
 import type { ActionResult } from "@/lib/types/action-result";
 import type { TmdbPage } from "@/lib/types/pagination";
 import type { BackendError } from "@/lib/types/error";
-import { GET_SERIES_EM_ALTA_URL, GET_SERIES_URL } from "@/lib/routes/serie";
+import { GET_SERIE_URL, GET_SERIES_EM_ALTA_URL, GET_SERIES_URL } from "@/lib/routes/serie";
 import type { ResultadosPesquisa } from "@/lib/types/pesquisa";
 import type { SerieListagem } from "@/lib/types/serie";
+import type { Serie } from "@/lib/types/serie";
+
+export async function getSerie(id: number): Promise<ActionResult<Serie>> {
+  try {
+    const response = await axios.get<Serie>(GET_SERIE_URL(id));
+    return { success: true, data: response.data, status: response.status };
+  } catch (error) {
+    if (isAxiosError<BackendError>(error)) {
+      return {
+        success: false,
+        status: error.response?.status,
+        error: error.response?.data?.detail ?? "Erro ao buscar série",
+      };
+    }
+    throw error;
+  }
+}
 
 export async function getSeriesEmAlta(
   page: number,

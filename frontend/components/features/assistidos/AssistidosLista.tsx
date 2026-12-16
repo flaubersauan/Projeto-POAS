@@ -225,6 +225,7 @@ export default function AssistidosLista({
                 <CardConteudo
                   key={assistido.id}
                   conteudo={assistido.conteudo}
+                  tipo={assistido.conteudo.tipo}
                   acao={
                     <BotaoRemoverAssistido
                       titulo={assistido.conteudo.titulo}

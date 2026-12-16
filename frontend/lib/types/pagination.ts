@@ -5,6 +5,11 @@ export interface CursorPagination {
     has_more: boolean;
 }
 
+export interface CursorPage<T> {
+    data: T[];
+    pagination: CursorPagination;
+}
+
 export interface TmdbPagination {
     page: number;
     total_pages: number;

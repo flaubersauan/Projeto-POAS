@@ -24,6 +24,10 @@ function redirectToLogin(request: NextRequest) {
     );
 }
 
+function redirectToHome(request: NextRequest) {
+    return NextResponse.redirect(new URL("/home", request.url));
+}
+
 async function refreshTokens(
     refreshToken: string
 ): Promise<RefreshedTokens | null> {
@@ -55,14 +59,17 @@ async function refreshTokens(
 
 function continueWithRefreshedTokens(
     request: NextRequest,
-    tokens: RefreshedTokens
+    tokens: RefreshedTokens,
+    redirectAuthenticatedUser: boolean
 ) {
     request.cookies.set(TOKEN_COOKIE_KEY, tokens.access_token);
     request.cookies.set(REFRESH_TOKEN_COOKIE_KEY, tokens.refresh_token);
 
-    const response = NextResponse.next({
-        request: { headers: request.headers },
-    });
+    const response = redirectAuthenticatedUser
+        ? redirectToHome(request)
+        : NextResponse.next({
+            request: { headers: request.headers },
+        });
     response.cookies.set(
         TOKEN_COOKIE_KEY,
         tokens.access_token,
@@ -77,12 +84,18 @@ function continueWithRefreshedTokens(
 }
 
 export default async function proxy(request: NextRequest) {
+    const rotaAutenticacao =
+        request.nextUrl.pathname === "/" ||
+        request.nextUrl.pathname === "/cadastro" ||
+        request.nextUrl.pathname === "/login";
     const rotaProtegida =
         request.nextUrl.pathname === "/perfil" ||
         request.nextUrl.pathname.startsWith("/perfil/");
 
     if (request.cookies.has(TOKEN_COOKIE_KEY)) {
-        return NextResponse.next();
+        return rotaAutenticacao
+            ? redirectToHome(request)
+            : NextResponse.next();
     }
 
     const refreshToken = request.cookies.get(REFRESH_TOKEN_COOKIE_KEY)?.value;
@@ -99,11 +112,14 @@ export default async function proxy(request: NextRequest) {
             : clearAuthCookies(NextResponse.next());
     }
 
-    return continueWithRefreshedTokens(request, tokens);
+    return continueWithRefreshedTokens(request, tokens, rotaAutenticacao);
 }
 
 export const config = {
     matcher: [
+        "/",
+        "/cadastro",
+        "/login",
         "/perfil",
         "/perfil/:path*",
         "/home",

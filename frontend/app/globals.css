@@ -4,6 +4,7 @@
   --background: #171717;
   --foreground: #d6d6d6;
   --foreground-muted: #a5a5a5;
+  --star: #facc15;
 
   /* Botões */
   --primary: #e13e00;
@@ -60,6 +61,7 @@
   /* Cores de texto */
   --color-foreground: var(--foreground);
   --color-foreground-muted: var(--foreground-muted);
+  --color-star: var(--star);
 
   /* Fontes */
   --font-sans: var(--font-family-poppins);

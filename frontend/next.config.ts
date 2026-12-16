@@ -1,18 +1,13 @@
 import type { NextConfig } from "next";
+import { HOSTS_IMAGEM_PERMITIDOS } from "./lib/imagens";
 
 const nextConfig: NextConfig = {
   output: "standalone",
   images: {
-    remotePatterns: [
-      {
-        protocol: "https",
-        hostname: "image.tmdb.org",
-      },
-      {
-        protocol: "https",
-        hostname: "media.kitsu.app",
-      }
-    ],
+    remotePatterns: HOSTS_IMAGEM_PERMITIDOS.map((hostname) => ({
+      protocol: "https" as const,
+      hostname,
+    })),
   },
   async rewrites() {
     return [

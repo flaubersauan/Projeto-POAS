@@ -1,6 +1,7 @@
 from typing import Annotated
 
 from fastapi import Depends
+from sqlalchemy.exc import IntegrityError
 
 from mappers.avaliacao import AvaliacaoMapper
 from models.conteudo import TipoConteudo
@@ -12,6 +13,8 @@ from schemas.avaliacao import (
     AvaliacaoUsuarioRead,
     AvaliacaoCreate,
     AvaliacaoUpdate,
+    AvaliacaoResumoRead,
+    AvaliacaoDistribuicaoItem,
 )
 from services.usuario import UsuarioServiceDep
 from services.conteudo import ConteudoServiceDep
@@ -37,6 +40,24 @@ class AvaliacaoService:
         self.serie_service = serie_service
         self.filme_service = filme_service
         self.anime_service = anime_service
+
+    def get_resumo_avaliacoes(
+        self, id_externo: int, tipo: TipoConteudo
+    ) -> AvaliacaoResumoRead:
+        """Retorna a média e a distribuição pública das avaliações do conteúdo."""
+        media, total, contagens = self.avaliacao_repository.get_resumo_avaliacoes(
+            id_externo, tipo
+        )
+        return AvaliacaoResumoRead(
+            media=media,
+            total=total,
+            distribuicao=[
+                AvaliacaoDistribuicaoItem(
+                    estrelas=estrela, quantidade=contagens[estrela]
+                )
+                for estrela in (passo / 2 for passo in range(1, 11))
+            ],
+        )
 
     def list_avaliacoes_usuario(
         self,
@@ -81,7 +102,11 @@ class AvaliacaoService:
     ) -> tuple[list[AvaliacaoConteudoRead], CursorPagination]:
         """Retorna todas as avaliações de uma série específica."""
         return self.list_avaliacoes_conteudo(
-            serie_id, tipo="serie", last_id=last_id, limit=limit, ordenacao=ordenacao
+            serie_id,
+            tipo=TipoConteudo.SERIE,
+            last_id=last_id,
+            limit=limit,
+            ordenacao=ordenacao,
         )
 
     # --- Filme evaluations ---
@@ -89,7 +114,11 @@ class AvaliacaoService:
         self, filme_id: int, last_id: int, limit: int, ordenacao: OrdenacaoCursor
     ) -> tuple[list[AvaliacaoConteudoRead], CursorPagination]:
         return self.list_avaliacoes_conteudo(
-            filme_id, tipo="filme", last_id=last_id, limit=limit, ordenacao=ordenacao
+            filme_id,
+            tipo=TipoConteudo.FILME,
+            last_id=last_id,
+            limit=limit,
+            ordenacao=ordenacao,
         )
 
     # --- Anime evaluations ---
@@ -97,7 +126,11 @@ class AvaliacaoService:
         self, anime_id: int, last_id: int, limit: int, ordenacao: OrdenacaoCursor
     ) -> tuple[list[AvaliacaoConteudoRead], CursorPagination]:
         return self.list_avaliacoes_conteudo(
-            anime_id, tipo="anime", last_id=last_id, limit=limit, ordenacao=ordenacao
+            anime_id,
+            tipo=TipoConteudo.ANIME,
+            last_id=last_id,
+            limit=limit,
+            ordenacao=ordenacao,
         )
 
     def get_avaliacao_usuario_conteudo(
@@ -139,7 +172,10 @@ class AvaliacaoService:
             comentario=avaliacao_data.comentario,
         )
 
-        return self.avaliacao_repository.create_avaliacao(avaliacao)
+        try:
+            return self.avaliacao_repository.create_avaliacao(avaliacao)
+        except IntegrityError as error:
+            raise ConflictException("Você já avaliou este conteúdo") from error
 
     def update_avaliacao(
         self,
@@ -162,9 +198,9 @@ class AvaliacaoService:
                 "Avaliação do conteúdo não encontrada para o usuário atual"
             )
 
-        if avaliacao_data.estrelas is not None:
+        if "estrelas" in avaliacao_data.model_fields_set:
             avaliacao.estrelas = avaliacao_data.estrelas
-        if avaliacao_data.comentario is not None:
+        if "comentario" in avaliacao_data.model_fields_set:
             avaliacao.comentario = avaliacao_data.comentario
 
         return self.avaliacao_repository.update_avaliacao(avaliacao)

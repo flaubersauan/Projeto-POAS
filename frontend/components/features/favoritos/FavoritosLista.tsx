@@ -225,6 +225,7 @@ export default function FavoritosLista({
                 <CardConteudo
                   key={favorito.id}
                   conteudo={favorito.conteudo}
+                  tipo={favorito.conteudo.tipo}
                   acao={
                     <BotaoRemoverFavorito
                       titulo={favorito.conteudo.titulo}

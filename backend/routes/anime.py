@@ -19,7 +19,11 @@ from schemas.avaliacao import (
     AvaliacaoBase,
     AvaliacaoConteudoRead,
     AvaliacaoUpdate,
+    AvaliacaoResumoRead,
+    EstadoUsuarioConteudoRead,
 )
+from models.conteudo import TipoConteudo
+from services import ConteudoEstadoServiceDep
 
 animes_router = APIRouter(prefix="/animes", tags=["animes"])
 
@@ -113,6 +117,34 @@ def buscar_anime_id(anime_id: int, anime_service: AnimeServiceDep):
 
 
 @animes_router.get(
+    "/{anime_id}/avaliacoes/resumo",
+    response_model=AvaliacaoResumoRead,
+    summary="Obter resumo das avaliações do anime",
+)
+def obter_resumo_avaliacoes_anime(
+    anime_id: int, avaliacao_service: AvaliacaoServiceDep
+):
+    """Retorna média e distribuição das avaliações públicas do anime."""
+    return avaliacao_service.get_resumo_avaliacoes(anime_id, TipoConteudo.ANIME)
+
+
+@animes_router.get(
+    "/{anime_id}/meu-estado",
+    response_model=EstadoUsuarioConteudoRead,
+    summary="Obter estado do usuário no anime",
+)
+def obter_estado_usuario_anime(
+    anime_id: int,
+    current_user: CurrentUsuarioDep,
+    conteudo_estado_service: ConteudoEstadoServiceDep,
+):
+    """Retorna se o usuário autenticado favoritou, assistiu ou avaliou o anime."""
+    return conteudo_estado_service.get_estado_usuario(
+        anime_id, TipoConteudo.ANIME, current_user
+    )
+
+
+@animes_router.get(
     "/{anime_id}/avaliacoes", response_model=CursorPage[AvaliacaoConteudoRead]
 )
 def listar_avaliacoes_do_anime(
@@ -141,7 +173,7 @@ def criar_avaliacao_do_anime(
     avaliacao_service: AvaliacaoServiceDep,
 ):
     return avaliacao_service.create_avaliacao(
-        avaliacao, anime_id, current_user.id, tipo_conteudo="anime"
+        avaliacao, anime_id, current_user.id, tipo_conteudo=TipoConteudo.ANIME
     )
 
 
@@ -153,7 +185,7 @@ def atualizar_avaliacao_do_anime(
     avaliacao_service: AvaliacaoServiceDep,
 ):
     return avaliacao_service.update_avaliacao(
-        avaliacao, anime_id, current_user.id, tipo_conteudo="anime"
+        avaliacao, anime_id, current_user.id, tipo_conteudo=TipoConteudo.ANIME
     )
 
 
@@ -163,7 +195,9 @@ def remover_avaliacao_do_anime(
     current_user: CurrentUsuarioDep,
     avaliacao_service: AvaliacaoServiceDep,
 ):
-    avaliacao_service.delete_avaliacao(anime_id, current_user.id, tipo_conteudo="anime")
+    avaliacao_service.delete_avaliacao(
+        anime_id, current_user.id, tipo_conteudo=TipoConteudo.ANIME
+    )
 
 
 @animes_router.post("/{anime_id}/favoritos", status_code=status.HTTP_204_NO_CONTENT)

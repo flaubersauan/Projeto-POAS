@@ -1,6 +1,7 @@
 from .jwt import (
     create_access_token,
     create_refresh_token,
+    create_refresh_token_for_existing,
     decode_access_token,
     decode_refresh_token,
 )

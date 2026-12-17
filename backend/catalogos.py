@@ -1,0 +1,27 @@
+GENEROS_PERFIL = (
+    ("acao", "Ação"),
+    ("aventura", "Aventura"),
+    ("animacao", "Animação"),
+    ("comedia", "Comédia"),
+    ("crime", "Crime"),
+    ("documentario", "Documentário"),
+    ("drama", "Drama"),
+    ("familia", "Família"),
+    ("fantasia", "Fantasia"),
+    ("ficcao_cientifica", "Ficção científica"),
+    ("faroeste", "Faroeste"),
+    ("guerra", "Guerra"),
+    ("historia", "História"),
+    ("mecha", "Mecha"),
+    ("misterio", "Mistério"),
+    ("musica", "Música"),
+    ("psicologico", "Psicológico"),
+    ("romance", "Romance"),
+    ("slice_of_life", "Slice of life"),
+    ("sobrenatural", "Sobrenatural"),
+    ("esportes", "Esportes"),
+    ("suspense", "Suspense"),
+    ("terror", "Terror"),
+)
+
+GENEROS_PERFIL_IDS = frozenset(id for id, _ in GENEROS_PERFIL)

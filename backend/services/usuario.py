@@ -137,6 +137,20 @@ class UsuarioService:
             usuario.nome = usuario_data.nome
         if senha_nova is not None:
             usuario.senha_hash = get_password_hash(senha_nova)
+        if "sobre_mim" in usuario_data.model_fields_set:
+            usuario.sobre_mim = usuario_data.sobre_mim
+        if "generos_favoritos" in usuario_data.model_fields_set:
+            genero_ids = usuario_data.generos_favoritos or []
+            generos = self.usuario_repository.get_generos_perfil(genero_ids)
+            generos_por_id = {genero.id: genero for genero in generos}
+            if len(generos_por_id) != len(genero_ids):
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                    detail="Um ou mais gêneros favoritos são inválidos",
+                )
+            usuario.generos_favoritos = [
+                generos_por_id[genero_id] for genero_id in genero_ids
+            ]
 
         if alterar_email or alterar_senha:
             usuario.token_version += 1

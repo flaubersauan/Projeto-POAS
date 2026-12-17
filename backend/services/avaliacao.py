@@ -65,11 +65,12 @@ class AvaliacaoService:
         last_id: int,
         limit: int,
         ordenacao: OrdenacaoCursor,
+        tipo: TipoConteudo | None = None,
     ) -> tuple[list[AvaliacaoUsuarioRead], CursorPagination]:
         """Retorna uma página de avaliações do usuário autenticado."""
         usuario = self.usuario_service.get_usuario(usuario_id)
         avaliacoes, has_more = self.avaliacao_repository.list_avaliacoes_by_usuario(
-            usuario, last_id, limit, ordenacao
+            usuario, last_id, limit, ordenacao, tipo
         )
         items = AvaliacaoMapper.map_avaliacoes_usuario(avaliacoes)
         return items, CursorPagination(

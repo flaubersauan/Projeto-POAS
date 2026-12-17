@@ -9,7 +9,7 @@
 | RF03 | Avaliações | Deve ser possível avaliar um filme, série ou anime em uma pontuação de estrelas, de meia estrela até um máximo de 5 e opcionalmente, escrever um comentário.|
 | RF04 | Favoritos |Deve ser possível para o usuário adicionar um conteúdo a uma lista de favoritos.|
 | RF05 | Assistidos | Deve ser possível para o usuário adicionar um conteúdo a uma lista de assistidos.
-| RF06 | Perfil de usuário | O usuário pode customizar seu perfil, podendo adicionar um texto de “Sobre mim”, foto de perfil e uma lista de gêneros favoritos. Isso ficará visível a outros usuários, também deve ser possível visualizar as listas de favoritos e assistidos do usuário, além de suas avaliações.
+| RF06 | Perfil de usuário | O usuário pode customizar seu perfil com um texto de “Sobre mim” de até 500 caracteres, foto e até 10 gêneros favoritos do catálogo canônico MovieScore, disponível em `GET /usuarios/generos` e independente dos identificadores das APIs externas. O perfil e as listas de favoritos, assistidos e avaliações são visíveis publicamente, sem expor dados privados como e-mail.
 | RF07 | Buscar por nome | Deve ser possível realizar a pesquisa dos conteúdos por nome, selecionando se quer buscar por filme/série ou anime.
 | RF08 | Conteúdo em destaque| Listagem dos filmes, séries e animes (separadamente) melhores avaliados, em ordem decrescente. Será exibida na página inicial porém de forma limitada, para visualizar mais conteúdo, deverá acessar a página específica para conteúdos de destaque.|
 

@@ -7,3 +7,4 @@ from .filme import Filme
 from .serie import Serie
 from .anime import Anime
 from .refresh_token import RefreshToken
+from .genero import GeneroPerfil

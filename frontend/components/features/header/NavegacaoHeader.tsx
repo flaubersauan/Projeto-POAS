@@ -15,7 +15,7 @@ const navItems = [
     href: "/perfil",
     label: "Perfil",
     icon: HiUser,
-    disponivel: false,
+    disponivel: true,
     requerAutenticacao: true,
   },
 ];

@@ -1,4 +1,6 @@
 import type { CursorPage } from "@/lib/types/pagination";
+import type { ImagensConteudo, TipoConteudo } from "@/lib/types/conteudo";
+import type { OrdenacaoPorData } from "@/lib/types/ordenacao";
 
 export interface ResumoAvaliacoesDistribuicao {
   estrelas: number;
@@ -39,3 +41,21 @@ export interface AvaliacaoConteudo extends AvaliacaoConteudoBase {
 }
 
 export type PaginaAvaliacoesConteudo = CursorPage<AvaliacaoConteudo>;
+
+export interface AvaliacaoUsuario extends AvaliacaoConteudoBase {
+  conteudo: {
+    id: number;
+    tipo: TipoConteudo;
+    titulo: string;
+    imagens: ImagensConteudo;
+  };
+}
+
+export interface GetAvaliacoesUsuarioParams {
+  cursor?: number;
+  limit?: number;
+  tipo?: TipoConteudo;
+  ordenacao?: OrdenacaoPorData;
+}
+
+export type PaginaAvaliacoesUsuario = CursorPage<AvaliacaoUsuario>;

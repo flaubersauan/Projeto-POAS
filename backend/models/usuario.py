@@ -5,6 +5,7 @@ from datetime import datetime
 
 from utils import get_now_datetime_utc
 from .base import Base
+from .genero import GeneroPerfil, usuario_genero
 
 if TYPE_CHECKING:
     from .avaliacao import Avaliacao
@@ -22,6 +23,8 @@ class Usuario(Base):
         senha_hash: Hash da senha do usuario.
         foto_perfil_path: Caminho da foto de perfil, quando houver.
         data_criacao: Data e hora em que o usuario foi criado.
+        sobre_mim: Texto opcional de apresentação do usuário.
+        generos_favoritos: Gêneros favoritos do usuário.
         favoritos: Favoritos associados ao usuario.
         assistidos: Registros de conteudos assistidos pelo usuario.
         avaliacoes: Avaliacoes feitas pelo usuario.
@@ -40,6 +43,7 @@ class Usuario(Base):
     data_criacao: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), insert_default=get_now_datetime_utc, nullable=False
     )
+    sobre_mim: Mapped[Optional[str]] = mapped_column(String(500))
 
     favoritos: Mapped[list["Favorito"]] = relationship(
         back_populates="usuario", cascade="all, delete-orphan", passive_deletes=True
@@ -49,4 +53,9 @@ class Usuario(Base):
     )
     avaliacoes: Mapped[list["Avaliacao"]] = relationship(
         back_populates="usuario", cascade="all, delete-orphan", passive_deletes=True
+    )
+    generos_favoritos: Mapped[list[GeneroPerfil]] = relationship(
+        secondary=usuario_genero,
+        back_populates="usuarios",
+        order_by=GeneroPerfil.nome,
     )

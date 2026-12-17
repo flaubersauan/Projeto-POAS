@@ -3,7 +3,7 @@ from sqlalchemy import select
 from fastapi import Depends
 
 from database import SessionDep
-from models import Usuario
+from models import GeneroPerfil, Usuario
 
 
 class UsuarioRepository:
@@ -17,6 +17,13 @@ class UsuarioRepository:
     def get_usuario_by_email(self, email: str) -> Usuario | None:
         usuario = self.session.scalar(select(Usuario).where(Usuario.email == email))
         return usuario
+
+    def get_generos_perfil(self, genero_ids: list[str]) -> list[GeneroPerfil]:
+        if not genero_ids:
+            return []
+        return self.session.scalars(
+            select(GeneroPerfil).where(GeneroPerfil.id.in_(genero_ids))
+        ).all()
 
     def create_usuario(self, usuario: Usuario):
         self.session.add(usuario)

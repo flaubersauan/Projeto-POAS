@@ -1,8 +1,10 @@
-from pydantic import BaseModel, field_serializer
+from pydantic import BaseModel, ConfigDict, field_serializer
 from datetime import datetime, timezone
 
 
 class Base(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     @field_serializer(
         "data_criacao",
         "data_atualizacao",

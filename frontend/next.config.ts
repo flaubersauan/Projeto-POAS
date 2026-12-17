@@ -9,6 +9,11 @@ const nextConfig: NextConfig = {
       hostname,
     })),
   },
+  experimental: {
+    serverActions: {
+      bodySizeLimit: "5mb",
+    },
+  },
   async rewrites() {
     return [
       {

@@ -13,11 +13,13 @@ from schemas.avaliacao import AvaliacaoUsuarioRead
 from schemas.favorito import FavoritoRead
 from schemas.assistido import AssistidoRead
 from schemas.usuario import (
+    GeneroPerfilRead,
     UsuarioCreate,
     UsuarioPublicoRead,
     UsuarioRead,
     UsuarioUpdate,
 )
+from catalogos import GENEROS_PERFIL
 from models.conteudo import TipoConteudo
 from schemas.pagination.cursor import (
     CursorMediaPaginationParams,
@@ -54,6 +56,11 @@ def listar_usuarios(
     return CursorPage(data=usuarios, pagination=paging)
 
 
+@usuario_router.get("/generos", response_model=list[GeneroPerfilRead])
+def listar_generos_perfil():
+    return [{"id": id, "nome": nome} for id, nome in GENEROS_PERFIL]
+
+
 @usuario_router.post(
     "", response_model=UsuarioRead, status_code=status.HTTP_201_CREATED
 )
@@ -65,6 +72,7 @@ def criar_usuario(usuario_json: UsuarioCreate, usuario_service: UsuarioServiceDe
 def listar_avaliacoes_do_usuario_logado(
     current_user: CurrentUsuarioDep,
     avaliacao_service: AvaliacaoServiceDep,
+    tipo: TipoConteudo | None = None,
     paging_params: CursorMediaPaginationParams = Depends(),
 ):
     avaliacoes, paging = avaliacao_service.list_avaliacoes_usuario(
@@ -72,6 +80,7 @@ def listar_avaliacoes_do_usuario_logado(
         paging_params.cursor,
         paging_params.limit,
         paging_params.ordenacao,
+        tipo,
     )
     return CursorPage(data=avaliacoes, pagination=paging)
 
@@ -107,6 +116,57 @@ def listar_assistidos_do_usuario_logado(
         tipo,
         paging_params.cursor,
         paging_params.limit,
+    )
+    return CursorPage(data=items, pagination=pagination)
+
+
+@usuario_router.get("/{id}/favoritos", response_model=CursorPage[FavoritoRead])
+def listar_favoritos_do_usuario(
+    id: int,
+    favorito_service: FavoritoServiceDep,
+    tipo: TipoConteudo | None = None,
+    paging_params: CursorMediaPaginationParams = Depends(),
+):
+    items, pagination = favorito_service.list_conteudos_favoritos(
+        id,
+        paging_params.ordenacao,
+        tipo,
+        paging_params.cursor,
+        paging_params.limit,
+    )
+    return CursorPage(data=items, pagination=pagination)
+
+
+@usuario_router.get("/{id}/assistidos", response_model=CursorPage[AssistidoRead])
+def listar_assistidos_do_usuario(
+    id: int,
+    assistido_service: AssistidoServiceDep,
+    tipo: TipoConteudo | None = None,
+    paging_params: CursorMediaPaginationParams = Depends(),
+):
+    items, pagination = assistido_service.list_conteudos_assistidos(
+        id,
+        paging_params.ordenacao,
+        tipo,
+        paging_params.cursor,
+        paging_params.limit,
+    )
+    return CursorPage(data=items, pagination=pagination)
+
+
+@usuario_router.get("/{id}/avaliacoes", response_model=CursorPage[AvaliacaoUsuarioRead])
+def listar_avaliacoes_do_usuario(
+    id: int,
+    avaliacao_service: AvaliacaoServiceDep,
+    tipo: TipoConteudo | None = None,
+    paging_params: CursorMediaPaginationParams = Depends(),
+):
+    items, pagination = avaliacao_service.list_avaliacoes_usuario(
+        id,
+        paging_params.cursor,
+        paging_params.limit,
+        paging_params.ordenacao,
+        tipo,
     )
     return CursorPage(data=items, pagination=pagination)
 

@@ -11,7 +11,7 @@ if TYPE_CHECKING:
 
 
 class Filme(Base):
-    """Representa os dados de um filme associado a um conteudo.
+    """Cache mínimo de metadados TMDB de um filme associado a um conteudo.
 
     Args:
         conteudo_id: Identificador do conteudo associado e chave primaria.
@@ -21,7 +21,7 @@ class Filme(Base):
         capa: Caminho ou URL da imagem de capa, quando houver.
         banner: Caminho ou URL da imagem de banner, quando houver.
         data_lancamento: Data de lancamento do filme, quando conhecida.
-        data_atualizacao: Data e hora da ultima atualizacao dos dados.
+        data_atualizacao: Data e hora da ultima sincronizacao bem-sucedida.
         conteudo: Relacionamento com o conteudo associado.
     """
 

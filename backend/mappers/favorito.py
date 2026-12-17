@@ -12,6 +12,8 @@ from .serie import SerieMapper
 
 
 class FavoritoMapper:
+    """Monta listas pessoais usando o cache local de metadados do conteúdo."""
+
     @staticmethod
     def map_serie(serie: Serie, favorito: Favorito) -> FavoritoRead:
         return FavoritoRead(

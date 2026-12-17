@@ -17,8 +17,8 @@ interface ImagemConteudoProps {
   height?: number;
 }
 
-// Limitação: a URL assinada do Kitsu é persistida pela API e pode expirar;
-// neste caso o onError renderiza o mesmo fallback de capa indisponível.
+// As URLs externas do Kitsu ficam no cache e podem expirar ou ficar indisponíveis;
+// o onError mostra o fallback até a referência ser sincronizada novamente.
 export default function ImagemConteudo({
   src,
   alt,

@@ -11,7 +11,7 @@ if TYPE_CHECKING:
 
 
 class Anime(Base):
-    """Representa os dados de um anime associado a um conteudo.
+    """Cache mínimo de metadados Kitsu de um anime associado a um conteudo.
 
     Args:
         conteudo_id: Identificador do conteudo associado e chave primaria.
@@ -21,7 +21,7 @@ class Anime(Base):
         capa: URL completa da imagem de capa no Kitsu, quando houver.
         banner: URL completa da imagem de banner no Kitsu, quando houver.
         data_lancamento: Data de inicio de exibicao do anime, quando conhecida.
-        data_atualizacao: Data e hora da ultima atualizacao dos dados.
+        data_atualizacao: Data e hora da ultima sincronizacao bem-sucedida.
         conteudo: Relacionamento com o conteudo associado.
     """
 

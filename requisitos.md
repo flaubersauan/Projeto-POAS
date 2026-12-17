@@ -18,7 +18,15 @@
 ### Requisitos não funcionais
 | RNF | Requisito | Descrição |
 | --- | --- | --- |
-| RNF01 | Os dados de filmes, séries e animes devem ser buscados em uma API externa | Dados como título, descrição, imagens e categorias devem ser buscadas apenas via API externa e não serão armazenados no banco.|
+| RNF01 | APIs externas e cache mínimo de metadados | TMDB (filmes e séries) e Kitsu (animes) são as fontes oficiais dos dados de conteúdo. O banco mantém somente a identidade externa e os metadados mínimos necessários para relacionar avaliações/listas e exibir esses conteúdos nas listas pessoais; não armazena o payload completo das APIs. |
 | RNF02 | Usabilidade | Todas as funcionalidades da aplicação devem ter um meio de acesso via interface web.|
 | RNF03 | Autenticação | A autenticação deve ser realizada com tokens JWT.|
 | RNF04 | Acesso | As funcionalidades de avaliar, comentar e favoritar devem ser restritas a usuários autenticados.|
+
+#### Política de cache de metadados (RNF01)
+
+- `conteudo` guarda a identidade do registro externo (`id_externo`, `api_fonte` e `tipo`), necessária para relacionar avaliações, favoritos e assistidos.
+- `filme`, `serie` e `anime` guardam somente os campos de exibição usados nessas listas: título, título original, status, referências de capa/banner e data de lançamento. Descrições, gêneros/categorias e o payload completo do provedor não são persistidos.
+- Busca e listagens de catálogo usam as respostas atuais das APIs e não gravam esses resultados no banco. A abertura de um detalhe consulta a API correspondente e, quando bem-sucedida, atualiza o cache local e seu `data_atualizacao`. Falhas da API não substituem o cache por dados incompletos.
+- Favoritos e assistidos usam o último cache sincronizado; ele pode ficar desatualizado até o próximo acesso ao detalhe (ou operação que consulte esse detalhe). Não há atualização periódica nem garantia de frescor nessas listas.
+- URLs de imagem são referências externas, não arquivos controlados pelo MovieScore. Uma imagem Kitsu pode expirar ou ficar indisponível; a interface exibe o fallback e a referência é renovada no próximo acesso bem-sucedido ao detalhe.

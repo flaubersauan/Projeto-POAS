@@ -12,6 +12,8 @@ from .serie import SerieMapper
 
 
 class AssistidoMapper:
+    """Monta listas pessoais usando o cache local de metadados do conteúdo."""
+
     @staticmethod
     def map_serie(serie: Serie, assistido: Assistido) -> AssistidoRead:
         return AssistidoRead(

@@ -1,10 +1,3 @@
-import os
-
-os.environ.setdefault("JWT_SECRET_KEY", "test-access-secret-key-with-at-least-32-chars")
-os.environ.setdefault(
-    "JWT_REFRESH_SECRET_KEY", "test-refresh-secret-key-with-at-least-32-chars"
-)
-
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from threading import Barrier, Lock
@@ -14,7 +7,8 @@ import pytest
 from fastapi import HTTPException
 from jose import jwt
 
-from auth import create_refresh_token, decode_refresh_token
+from auth import decode_access_token, decode_refresh_token
+from auth.dependencies import get_current_usuario
 from auth.jwt import REFRESH_SECRET_KEY
 from services.auth import AuthService
 from utils import get_now_datetime_utc
@@ -67,6 +61,15 @@ class FakeRefreshTokenRepository:
         for registro in self.shared.records.values():
             if registro.familia_id == familia_id and registro.revogado_em is None:
                 registro.revogado_em = get_now_datetime_utc()
+
+    def familia_ativa(self, familia_id, usuario_id):
+        return any(
+            registro.familia_id == familia_id
+            and registro.usuario_id == usuario_id
+            and registro.revogado_em is None
+            and registro.expira_em > get_now_datetime_utc()
+            for registro in self.shared.records.values()
+        )
 
 
 class FakeUsuarioRepository:
@@ -173,6 +176,29 @@ def test_logout_revocation_is_not_tolerated():
 
     assert error.value.status_code == 401
     assert all(registro.revogado_em is not None for registro in shared.records.values())
+
+
+def test_logout_invalidates_access_token_for_its_family_immediately():
+    shared, usuario, tokens = create_refresh_family()
+    payload = decode_access_token(tokens["access_token"])
+    credentials = SimpleNamespace(
+        credentials=tokens["access_token"],
+        scheme="Bearer",
+    )
+    user_session = SimpleNamespace(get=lambda model, user_id: usuario)
+    repository = FakeRefreshTokenRepository(shared, FakeSession())
+
+    assert get_current_usuario(credentials, user_session, repository) is usuario
+
+    service, session = create_service(shared, usuario)
+    service.logout(tokens["refresh_token"])
+    session.commit()
+
+    assert payload["fam"] == "test-family"
+    with pytest.raises(HTTPException) as error:
+        get_current_usuario(credentials, user_session, repository)
+
+    assert error.value.status_code == 401
 
 
 @pytest.mark.parametrize("invalid_kind", ["malformed", "expired", "other_user"])

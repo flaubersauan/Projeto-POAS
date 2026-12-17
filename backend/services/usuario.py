@@ -1,16 +1,16 @@
 import magic
 import os
 from typing import Annotated
-from fastapi import UploadFile, Depends
+from fastapi import Depends, HTTPException, UploadFile, status
 from pathlib import Path
 from uuid import uuid4
 
-from auth import get_password_hash
+from auth import get_password_hash, verify_password
 from constants import STORAGE
 from models import Usuario
 from schemas.usuario import UsuarioCreate, UsuarioUpdate
 from schemas.pagination.cursor import CursorPagination
-from repositories import UsuarioRepositoryDep
+from repositories import RefreshTokenRepositoryDep, UsuarioRepositoryDep
 from exceptions import (
     EntityNotFoundException,
     ConflictException,
@@ -66,8 +66,13 @@ def deletar_imagem(path: str):
 
 
 class UsuarioService:
-    def __init__(self, usuario_repository: UsuarioRepositoryDep):
+    def __init__(
+        self,
+        usuario_repository: UsuarioRepositoryDep,
+        refresh_token_repository: RefreshTokenRepositoryDep,
+    ):
         self.usuario_repository = usuario_repository
+        self.refresh_token_repository = refresh_token_repository
 
     def get_usuario(self, id: int) -> Usuario:
         usuario = self.usuario_repository.get_usuario(id)
@@ -106,17 +111,36 @@ class UsuarioService:
 
     def update_usuario(self, id: int, usuario_data: UsuarioUpdate) -> Usuario:
         usuario = self.get_usuario(id)
+        email_novo = usuario_data.email
+        senha_nova = usuario_data.senha
+        alterar_senha = senha_nova is not None
+        alterar_credenciais = email_novo is not None or alterar_senha
 
-        if usuario_data.email and usuario_data.email != usuario.email:
-            if self.get_usuario_by_email(usuario_data.email):
+        if alterar_credenciais and not verify_password(
+            usuario_data.senha_atual or "", usuario.senha_hash
+        ):
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Senha atual incorreta",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+
+        alterar_email = False
+        if email_novo is not None and email_novo != usuario.email:
+            if self.get_usuario_by_email(email_novo):
                 raise ConflictException(
                     "Já existe um usuário cadastrado com esse email"
                 )
-            usuario.email = usuario_data.email
+            usuario.email = email_novo
+            alterar_email = True
         if usuario_data.nome:
             usuario.nome = usuario_data.nome
-        if usuario_data.senha:
-            usuario.senha_hash = get_password_hash(usuario_data.senha)
+        if senha_nova is not None:
+            usuario.senha_hash = get_password_hash(senha_nova)
+
+        if alterar_email or alterar_senha:
+            usuario.token_version += 1
+            self.refresh_token_repository.revogar_todos_usuario(usuario.id)
 
         return self.usuario_repository.update_usuario(usuario)
 

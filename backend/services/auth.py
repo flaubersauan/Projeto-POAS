@@ -19,6 +19,7 @@ from models import RefreshToken
 from repositories import RefreshTokenRepositoryDep, UsuarioRepositoryDep
 from schemas.auth import LoginInput
 from utils import get_now_datetime_utc
+from auth.login_limiter import login_attempt_limiter
 
 REFRESH_REUSE_GRACE_SECONDS = int(os.getenv("REFRESH_REUSE_GRACE_SECONDS", "10"))
 if REFRESH_REUSE_GRACE_SECONDS < 0:
@@ -40,7 +41,11 @@ class AuthService:
 
     def _emitir_tokens(self, usuario, familia_id: str) -> dict:
         access_token = create_access_token(
-            data={"sub": str(usuario.id), "tv": usuario.token_version}
+            data={
+                "sub": str(usuario.id),
+                "tv": usuario.token_version,
+                "fam": familia_id,
+            }
         )
         refresh_token = create_refresh_token(
             data={"sub": str(usuario.id), "fam": familia_id}
@@ -65,7 +70,8 @@ class AuthService:
             detail="Refresh token inválido ou reutilizado",
         )
 
-    def autenticar(self, dados: LoginInput) -> dict:
+    def autenticar(self, dados: LoginInput, ip_address: str) -> dict:
+        login_attempt_limiter.check_and_record(ip_address, str(dados.email))
         usuario = self.usuario_repository.get_usuario_by_email(dados.email)
 
         if not usuario or not verify_password(dados.senha, usuario.senha_hash):
@@ -75,6 +81,7 @@ class AuthService:
                 headers={"WWW-Authenticate": "Bearer"},
             )
 
+        login_attempt_limiter.registrar_sucesso(str(dados.email))
         return self._emitir_tokens(usuario, str(uuid4()))
 
     def refresh(self, refresh_token: str) -> dict:
@@ -147,7 +154,11 @@ class AuthService:
                 logger.info("Tolerated concurrent refresh-token reuse")
                 return {
                     "access_token": create_access_token(
-                        data={"sub": str(usuario.id), "tv": usuario.token_version}
+                        data={
+                            "sub": str(usuario.id),
+                            "tv": usuario.token_version,
+                            "fam": registro.familia_id,
+                        }
                     ),
                     # The successor's persisted JTI keeps all concurrent responses on
                     # one active family branch without storing its JWT in clear text.

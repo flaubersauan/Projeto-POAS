@@ -1,9 +1,15 @@
+import asyncio
+import logging
+from contextlib import asynccontextmanager
+from pathlib import Path
+
 from fastapi import FastAPI, Request, status
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import JSONResponse
-from pathlib import Path
 
 from constants import STORAGE
+from database import SessionFactory
+from repositories import RefreshTokenRepository
 from routes import (
     animes_router,
     filmes_router,
@@ -20,7 +26,46 @@ from exceptions import (
 
 Path(STORAGE).mkdir(parents=True, exist_ok=True)
 
-app = FastAPI()
+logger = logging.getLogger(__name__)
+REFRESH_TOKEN_CLEANUP_INTERVAL_SECONDS = 60 * 60
+
+
+def _remover_tokens_refresh_expirados() -> int:
+    with SessionFactory() as session:
+        try:
+            quantidade = RefreshTokenRepository(session).remover_expirados()
+            session.commit()
+            return quantidade
+        except Exception:
+            session.rollback()
+            raise
+
+
+async def _limpar_tokens_refresh_periodicamente() -> None:
+    while True:
+        try:
+            removidos = await asyncio.to_thread(_remover_tokens_refresh_expirados)
+        except Exception:
+            logger.exception("Falha ao remover refresh tokens expirados")
+        else:
+            logger.info("Refresh tokens expirados removidos: %d", removidos)
+        await asyncio.sleep(REFRESH_TOKEN_CLEANUP_INTERVAL_SECONDS)
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    tarefa_limpeza = asyncio.create_task(_limpar_tokens_refresh_periodicamente())
+    try:
+        yield
+    finally:
+        tarefa_limpeza.cancel()
+        try:
+            await tarefa_limpeza
+        except asyncio.CancelledError:
+            pass
+
+
+app = FastAPI(lifespan=lifespan)
 app.mount(f"/{STORAGE}", StaticFiles(directory=STORAGE), name="storage")
 
 

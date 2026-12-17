@@ -52,6 +52,19 @@ class RefreshTokenRepository:
         )
         self.session.flush()
 
+    def familia_ativa(self, familia_id: str, usuario_id: int) -> bool:
+        statement = (
+            select(RefreshToken.jti)
+            .where(
+                RefreshToken.familia_id == familia_id,
+                RefreshToken.usuario_id == usuario_id,
+                RefreshToken.revogado_em.is_(None),
+                RefreshToken.expira_em > get_now_datetime_utc(),
+            )
+            .limit(1)
+        )
+        return self.session.scalar(statement) is not None
+
     def remover_expirados(self) -> int:
         result = self.session.execute(
             delete(RefreshToken).where(RefreshToken.expira_em <= get_now_datetime_utc())

@@ -12,9 +12,9 @@ const menuSections = [
   [
     { label: "Meus Favoritos", href: "/perfil/favoritos", disponivel: true },
     { label: "Meus Assistidos", href: "/perfil/assistidos", disponivel: true },
-    { label: "Minhas Avaliações", href: "/perfil/avaliacoes", disponivel: false },
+    { label: "Minhas Avaliações", href: "/perfil/avaliacoes", disponivel: true },
   ],
-  [{ label: "Editar perfil", href: "/perfil/editar", disponivel: false }],
+  [{ label: "Editar perfil", href: "/perfil/editar", disponivel: true }],
 ];
 
 interface MenuUsuarioProps {

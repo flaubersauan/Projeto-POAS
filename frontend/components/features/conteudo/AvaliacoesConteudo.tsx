@@ -234,7 +234,11 @@ export default function AvaliacoesConteudo({
               className="rounded-xl border border-surface-border bg-background p-4"
             >
               <div className="flex items-start gap-3">
-                <span className="relative flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full border border-input-border bg-surface-hover text-foreground-muted">
+                <Link
+                  href={`/usuarios/${avaliacao.usuario.id}`}
+                  aria-label={`Ver perfil de ${avaliacao.usuario.nome}`}
+                  className="relative flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full border border-input-border bg-surface-hover text-foreground-muted focus-visible:outline-2 focus-visible:outline-primary"
+                >
                   {avaliacao.usuario.foto_perfil_url ? (
                     <Image
                       src={avaliacao.usuario.foto_perfil_url}
@@ -247,10 +251,15 @@ export default function AvaliacoesConteudo({
                   ) : (
                     <HiUser aria-hidden="true" className="size-6" />
                   )}
-                </span>
+                </Link>
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-                    <p className="truncate font-medium">{avaliacao.usuario.nome}</p>
+                    <Link
+                      href={`/usuarios/${avaliacao.usuario.id}`}
+                      className="truncate font-medium hover:text-primary focus-visible:outline-2 focus-visible:outline-primary"
+                    >
+                      {avaliacao.usuario.nome}
+                    </Link>
                     <time
                       className="text-xs text-foreground-muted"
                       dateTime={avaliacao.data_criacao}

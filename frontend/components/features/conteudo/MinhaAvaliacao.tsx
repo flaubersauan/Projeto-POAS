@@ -12,6 +12,7 @@ import type { AvaliacaoFormData } from "@/lib/schemas/avaliacao";
 import { formatActionError } from "@/lib/utils";
 import { formatarDataConteudo } from "@/lib/conteudo-detalhe";
 import Image from "next/image";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { HiUser } from "react-icons/hi2";
@@ -136,7 +137,11 @@ export default function MinhaAvaliacao({
       ) : (
         <>
           <div className="flex items-start gap-3">
-            <span className="relative flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full border border-input-border bg-surface-hover text-foreground-muted">
+            <Link
+              href={`/usuarios/${usuario.id}`}
+              aria-label={`Ver perfil de ${usuario.nome}`}
+              className="relative flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full border border-input-border bg-surface-hover text-foreground-muted focus-visible:outline-2 focus-visible:outline-primary"
+            >
               {usuario.foto_perfil_url ? (
                 <Image
                   src={usuario.foto_perfil_url}
@@ -149,10 +154,15 @@ export default function MinhaAvaliacao({
               ) : (
                 <HiUser aria-hidden="true" className="size-6" />
               )}
-            </span>
+            </Link>
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="font-medium">{usuario.nome}</p>
+                <Link
+                  href={`/usuarios/${usuario.id}`}
+                  className="font-medium hover:text-primary focus-visible:outline-2 focus-visible:outline-primary"
+                >
+                  {usuario.nome}
+                </Link>
                 <time className="text-xs text-foreground-muted" dateTime={avaliacao.data_criacao}>
                   {formatarDataConteudo(avaliacao.data_criacao)}
                   {avaliacao.data_atualizacao ? " (editada)" : ""}

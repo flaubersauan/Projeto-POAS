@@ -20,14 +20,17 @@ class AvaliacaoRepository:
         last_id: int,
         limit: int,
         ordenacao: OrdenacaoCursor,
+        tipo: TipoConteudo | None = None,
     ) -> tuple[list[Avaliacao], bool]:
         """Retorna uma página de avaliações de um usuário específico."""
-        cursor_date = self.session.scalar(
-            select(Avaliacao.data_criacao).where(
-                Avaliacao.id == last_id, Avaliacao.usuario_id == usuario.id
-            )
+        cursor_query = select(Avaliacao.data_criacao).where(
+            Avaliacao.id == last_id, Avaliacao.usuario_id == usuario.id
         )
         query = select(Avaliacao)
+        if tipo is not None:
+            cursor_query = cursor_query.join(Conteudo).where(Conteudo.tipo == tipo)
+            query = query.join(Conteudo).where(Conteudo.tipo == tipo)
+        cursor_date = self.session.scalar(cursor_query)
         if cursor_date:
             operator = (
                 (Avaliacao.data_criacao < cursor_date, Avaliacao.id < last_id)

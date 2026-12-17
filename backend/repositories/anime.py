@@ -12,11 +12,11 @@ from models.conteudo import ApiFonte, Conteudo, TipoConteudo
 from schemas.anime import AnimeFiltros, AnimeRead, CategoriaRead
 from schemas.conteudo import Ordem
 from schemas.pagination.kitsu import KitsuPaginationParams
-from utils import get_data, str_to_date
+from utils import get_data, get_now_datetime_utc, str_to_date
 
 
 class AnimeRepository:
-    """Acesso à API do Kitsu e à tabela `anime` do banco de dados."""
+    """Consulta o Kitsu e sincroniza o cache mínimo da tabela `anime`."""
 
     def __init__(self, session: SessionDep):
         self.session = session
@@ -188,6 +188,7 @@ class AnimeRepository:
             anime.capa = anime_from_api.imagens.capa
             anime.banner = anime_from_api.imagens.banner
             anime.data_lancamento = data_lancamento
+            anime.data_atualizacao = get_now_datetime_utc()
             return self.update_anime(anime)
 
         anime_db = Anime(
@@ -198,12 +199,14 @@ class AnimeRepository:
             capa=anime_from_api.imagens.capa,
             banner=anime_from_api.imagens.banner,
             data_lancamento=data_lancamento,
+            data_atualizacao=get_now_datetime_utc(),
         )
         return self.create_anime(anime_db)
 
     def get_anime_and_update_database(
         self, anime_id: int, conteudo: Conteudo
     ) -> tuple[AnimeRead, Anime] | None:
+        """Busca no Kitsu e sincroniza o cache após uma resposta válida."""
         anime_api = self.get_anime_from_api(anime_id)
         if not anime_api:
             return None

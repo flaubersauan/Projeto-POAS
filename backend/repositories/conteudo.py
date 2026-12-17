@@ -43,6 +43,7 @@ class ConteudoRepository:
     def get_or_create_conteudo(
         self, id_externo: int, api_fonte: ApiFonte, tipo: TipoConteudo
     ) -> Conteudo:
+        """Obtém a identidade externa usada nas relações locais, não seus metadados."""
         conteudo = self.get_conteudo_by_id_externo_and_api_fonte_and_tipo(
             id_externo, api_fonte, tipo
         )

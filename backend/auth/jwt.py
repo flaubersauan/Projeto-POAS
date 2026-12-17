@@ -32,16 +32,20 @@ def _create_token(
     expires_delta: Optional[timedelta],
     token_type: str,
     default_expire_delta: timedelta,
+    token_id: str | None = None,
+    expires_at: datetime | None = None,
 ) -> str:
     to_encode = data.copy()
     issued_at = datetime.now(timezone.utc)
-    expire = issued_at + (expires_delta if expires_delta else default_expire_delta)
+    expire = expires_at or (
+        issued_at + (expires_delta if expires_delta else default_expire_delta)
+    )
     to_encode.update(
         {
             "exp": expire,
             "iat": issued_at,
             "iss": "moviescore",
-            "jti": str(uuid4()),
+            "jti": token_id or str(uuid4()),
             "type": token_type,
         }
     )
@@ -67,6 +71,21 @@ def create_refresh_token(data: dict, expires_delta: Optional[timedelta] = None) 
         expires_delta=expires_delta,
         token_type="refresh",
         default_expire_delta=timedelta(days=REFRESH_TOKEN_EXPIRE_DAYS),
+    )
+
+
+def create_refresh_token_for_existing(
+    data: dict, jti: str, expires_at: datetime
+) -> str:
+    """Recria um JWT para um registro de refresh já persistido."""
+    return _create_token(
+        data=data,
+        secret_key=REFRESH_SECRET_KEY,
+        expires_delta=None,
+        token_type="refresh",
+        default_expire_delta=timedelta(days=REFRESH_TOKEN_EXPIRE_DAYS),
+        token_id=jti,
+        expires_at=expires_at,
     )
 
 

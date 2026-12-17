@@ -12,6 +12,11 @@ import type { LoginResponse } from './lib/types/auth';
 
 type RefreshedTokens = Pick<LoginResponse, "access_token" | "refresh_token">;
 
+const refreshesEmAndamento = new Map<
+    string,
+    Promise<RefreshedTokens | null>
+>();
+
 function clearAuthCookies(response: NextResponse) {
     response.cookies.set(TOKEN_COOKIE_KEY, "", getAuthCookieOptions(0));
     response.cookies.set(REFRESH_TOKEN_COOKIE_KEY, "", getAuthCookieOptions(0));
@@ -22,6 +27,19 @@ function redirectToLogin(request: NextRequest) {
     return clearAuthCookies(
         NextResponse.redirect(new URL("/login", request.url))
     );
+}
+
+function limparCookiesSeRefreshNaoMudou(
+    request: NextRequest,
+    refreshToken: string,
+    response: NextResponse
+) {
+    if (request.cookies.get(REFRESH_TOKEN_COOKIE_KEY)?.value !== refreshToken) {
+        // Avoid overwriting a newer cookie visible on this request with a deletion.
+        return response;
+    }
+
+    return clearAuthCookies(response);
 }
 
 function redirectToHome(request: NextRequest) {
@@ -54,6 +72,25 @@ async function refreshTokens(
         };
     } catch {
         return null;
+    }
+}
+
+async function refreshTokensDeduplicated(
+    refreshToken: string
+): Promise<RefreshedTokens | null> {
+    const refreshExistente = refreshesEmAndamento.get(refreshToken);
+    if (refreshExistente) {
+        return refreshExistente;
+    }
+
+    const refresh = refreshTokens(refreshToken);
+    refreshesEmAndamento.set(refreshToken, refresh);
+    try {
+        return await refresh;
+    } finally {
+        if (refreshesEmAndamento.get(refreshToken) === refresh) {
+            refreshesEmAndamento.delete(refreshToken);
+        }
     }
 }
 
@@ -105,11 +142,12 @@ export default async function proxy(request: NextRequest) {
             : NextResponse.next();
     }
 
-    const tokens = await refreshTokens(refreshToken);
+    const tokens = await refreshTokensDeduplicated(refreshToken);
     if (!tokens) {
-        return rotaProtegida
-            ? redirectToLogin(request)
-            : clearAuthCookies(NextResponse.next());
+        const response = rotaProtegida
+            ? NextResponse.redirect(new URL("/login", request.url))
+            : NextResponse.next();
+        return limparCookiesSeRefreshNaoMudou(request, refreshToken, response);
     }
 
     return continueWithRefreshedTokens(request, tokens, rotaAutenticacao);
@@ -117,14 +155,6 @@ export default async function proxy(request: NextRequest) {
 
 export const config = {
     matcher: [
-        "/",
-        "/cadastro",
-        "/login",
-        "/perfil",
-        "/perfil/:path*",
-        "/home",
-        "/filmes/:path*",
-        "/series/:path*",
-        "/animes/:path*"
-    ]
+        "/((?!api(?:/|$)|_next/static|_next/image|favicon\\.ico$|sitemap\\.xml$|robots\\.txt$|.*\\.(?:ico|png|jpg|jpeg|gif|webp|svg|css|js|map|txt|xml|json|woff2?|ttf|eot)$).*)",
+    ],
 }

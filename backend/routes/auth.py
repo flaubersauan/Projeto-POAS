@@ -1,4 +1,4 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
 
 from auth import CurrentUsuarioDep
 from schemas.auth import LoginInput, RefreshTokenInput, TokenResponse
@@ -9,12 +9,13 @@ auth_router = APIRouter(prefix="/auth", tags=["auth"])
 
 
 @auth_router.post("/login", response_model=TokenResponse)
-def login(dados: LoginInput, auth_service: AuthServiceDep):
+def login(dados: LoginInput, request: Request, auth_service: AuthServiceDep):
     """
     Autentica o usuário com email e senha.
     Retorna os JWTs de acesso e refresh em caso de sucesso.
     """
-    tokens = auth_service.autenticar(dados)
+    ip_address = request.client.host if request.client else "unknown"
+    tokens = auth_service.autenticar(dados, ip_address)
     return TokenResponse(**tokens)
 
 

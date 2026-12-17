@@ -3,7 +3,7 @@ from typing import Annotated
 from fastapi import Depends
 from sqlalchemy import select
 
-from utils import get_data, str_to_date
+from utils import get_data, get_now_datetime_utc, str_to_date
 from constants import TMDB_API_URL, PARAMS_TMDB, HEADERS_TMDB
 from mappers.serie import SerieMapper
 from schemas.serie import GeneroSerie, SerieFiltros, SerieListRead, SerieRead
@@ -13,6 +13,8 @@ from database import SessionDep
 
 
 class SerieRepository:
+    """Consulta o TMDB e sincroniza o cache mínimo usado nas listas pessoais."""
+
     def __init__(self, session: SessionDep):
         self.session = session
 
@@ -65,6 +67,7 @@ class SerieRepository:
             serie.capa = SerieMapper.unmap_image(serie_from_api.imagens.capa)
             serie.banner = SerieMapper.unmap_image(serie_from_api.imagens.banner)
             serie.data_lancamento = str_to_date(serie_from_api.data_lancamento)
+            serie.data_atualizacao = get_now_datetime_utc()
 
             return self.update_serie(serie)
         serie_db = Serie(
@@ -75,12 +78,14 @@ class SerieRepository:
             capa=SerieMapper.unmap_image(serie_from_api.imagens.capa),
             banner=SerieMapper.unmap_image(serie_from_api.imagens.banner),
             data_lancamento=str_to_date(serie_from_api.data_lancamento),
+            data_atualizacao=get_now_datetime_utc(),
         )
         return self.create_serie(serie_db)
 
     def get_serie_and_update_database(
         self, serie_id: int, conteudo: Conteudo
     ) -> tuple[SerieRead, Serie] | None:
+        """Busca no TMDB e sincroniza o cache após uma resposta válida."""
         serie_api = self.get_serie_from_api(serie_id)
         if not serie_api:
             return

@@ -5,6 +5,7 @@ from typing import Annotated
 
 from database import SessionDep
 from models import Usuario
+from repositories import RefreshTokenRepositoryDep
 from .jwt import decode_access_token
 
 # Esquema Bearer — extrai o token do header "Authorization: Bearer <token>"
@@ -14,6 +15,7 @@ bearer_scheme = HTTPBearer()
 def get_current_usuario(
     credentials: Annotated[HTTPAuthorizationCredentials, Depends(bearer_scheme)],
     session: SessionDep,
+    refresh_token_repository: RefreshTokenRepositoryDep,
 ) -> Usuario:
     """
     Dependência que valida o JWT e retorna o usuário autenticado.
@@ -40,6 +42,14 @@ def get_current_usuario(
 
     usuario = session.get(Usuario, usuario_id_int)
     if usuario is None or payload.get("tv") != usuario.token_version:
+        raise credentials_exception
+
+    familia_id = payload.get("fam")
+    # Access tokens issued before family tracking remain valid until their short expiry.
+    if familia_id is not None and (
+        not isinstance(familia_id, str)
+        or not refresh_token_repository.familia_ativa(familia_id, usuario.id)
+    ):
         raise credentials_exception
 
     return usuario

@@ -10,10 +10,12 @@ from models.conteudo import ApiFonte, Conteudo, TipoConteudo
 from models.filme import Filme
 from repositories.conteudo import ConteudoRepositoryDep
 from schemas.filme import FilmeFiltros, FilmeListRead, FilmeRead, GeneroFilme
-from utils import get_data, str_to_date
+from utils import get_data, get_now_datetime_utc, str_to_date
 
 
 class FilmeRepository:
+    """Consulta o TMDB e sincroniza o cache mínimo usado nas listas pessoais."""
+
     def __init__(self, session: SessionDep, conteudo_repository: ConteudoRepositoryDep):
         self.session = session
         self.conteudo_repository = conteudo_repository
@@ -66,6 +68,7 @@ class FilmeRepository:
             filme.capa = FilmeMapper.unmap_image(filme_from_api.imagens.capa)
             filme.banner = FilmeMapper.unmap_image(filme_from_api.imagens.banner)
             filme.data_lancamento = str_to_date(filme_from_api.data_lancamento)
+            filme.data_atualizacao = get_now_datetime_utc()
             return self.update_filme(filme)
 
         filme_db = Filme(
@@ -76,12 +79,14 @@ class FilmeRepository:
             capa=FilmeMapper.unmap_image(filme_from_api.imagens.capa),
             banner=FilmeMapper.unmap_image(filme_from_api.imagens.banner),
             data_lancamento=str_to_date(filme_from_api.data_lancamento),
+            data_atualizacao=get_now_datetime_utc(),
         )
         return self.create_filme(filme_db)
 
     def get_filme_and_update_database(
         self, filme_id: int, conteudo: Conteudo
     ) -> tuple[FilmeRead, Filme] | None:
+        """Busca no TMDB e sincroniza o cache após uma resposta válida."""
         filme_api = self.get_filme_from_api(filme_id)
         if not filme_api:
             return None

@@ -32,7 +32,7 @@ URL_POR_FONTE = {ApiFonte.KITSU: KITSU_API_URL, ApiFonte.TMDB: TMDB_API_URL}
 
 
 class Conteudo(Base):
-    """Representa um conteudo disponivel em uma fonte externa.
+    """Identifica um conteudo externo sem copiar seu payload para o banco.
 
     Args:
         id: Identificador unico gerado automaticamente.

@@ -1,4 +1,5 @@
 from pydantic import EmailStr, Field, field_serializer
+from pydantic import model_validator
 from typing import Optional
 from datetime import datetime
 
@@ -37,3 +38,10 @@ class UsuarioUpdate(Base):
     nome: Optional[str] = Field(default=None, min_length=3, max_length=50)
     email: Optional[EmailStr] = Field(default=None)
     senha: Optional[str] = Field(default=None, min_length=8)
+    senha_atual: Optional[str] = Field(default=None)
+
+    @model_validator(mode="after")
+    def exigir_senha_atual_para_alterar_credenciais(self):
+        if (self.email is not None or self.senha is not None) and not self.senha_atual:
+            raise ValueError("Informe sua senha atual para alterar e-mail ou senha")
+        return self

@@ -220,11 +220,15 @@ class AvaliacaoRepository:
                 )
             )
 
-        rows = self.session.execute(
-            statement.order_by(media.desc(), total.desc(), Conteudo.id.asc()).limit(
-                limit + 1
+        rows = (
+            self.session.execute(
+                statement.order_by(media.desc(), total.desc(), Conteudo.id.asc()).limit(
+                    limit + 1
+                )
             )
-        ).mappings().all()
+            .mappings()
+            .all()
+        )
         has_more = len(rows) > limit
         return [dict(row) for row in rows[:limit]], has_more
 

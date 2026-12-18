@@ -4,7 +4,11 @@ from auth.dependencies import CurrentUsuarioDep
 from schemas.pagination.tmdb import TmdbPage, TmdbPagination, TmdbPaginationParams
 from schemas.filme import FilmeFiltros, FilmeListRead, FilmeRead, GeneroFilme
 from schemas.pagination.cursor import CursorMediaPaginationParams, CursorPage
-from schemas.destaque import DestaqueConteudoRead, DestaquePage, DestaquePaginationParams
+from schemas.destaque import (
+    DestaqueConteudoRead,
+    DestaquePage,
+    DestaquePaginationParams,
+)
 from services import AssistidoServiceDep, FilmeServiceDep, AvaliacaoServiceDep
 from services.favorito import FavoritoServiceDep
 from schemas.avaliacao import (

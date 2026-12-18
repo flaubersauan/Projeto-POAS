@@ -3,7 +3,11 @@ from fastapi import APIRouter, Depends, status
 from auth.dependencies import CurrentUsuarioDep
 from schemas.anime import AnimeFiltros, AnimeRead, CategoriaRead
 from schemas.pagination.cursor import CursorMediaPaginationParams, CursorPage
-from schemas.destaque import DestaqueConteudoRead, DestaquePage, DestaquePaginationParams
+from schemas.destaque import (
+    DestaqueConteudoRead,
+    DestaquePage,
+    DestaquePaginationParams,
+)
 from schemas.pagination.kitsu import (
     KitsuPaginationParams,
     KitsuPage,

@@ -127,9 +127,7 @@ class AvaliacaoService:
         return base64.urlsafe_b64encode(payload.encode()).decode().rstrip("=")
 
     @staticmethod
-    def _map_destaque(
-        row: DestaqueRow, tipo: TipoConteudo
-    ) -> DestaqueConteudoRead:
+    def _map_destaque(row: DestaqueRow, tipo: TipoConteudo) -> DestaqueConteudoRead:
         if tipo is TipoConteudo.ANIME:
             imagens = ImagensConteudo(
                 capa=row["capa"],

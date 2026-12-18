@@ -2,35 +2,29 @@
 
 import useCarousel from "@/hooks/useCarousel";
 import CarouselSection from "@/components/ui/CarouselSection";
-import type { ActionResult } from "@/lib/types/action-result";
-import type { TmdbPage, TmdbPagination } from "@/lib/types/pagination";
-import { useState } from "react";
-import { Conteudo, TipoConteudo } from "@/lib/types/conteudo";
-import CardConteudo from "./CardConteudo";
+import type { ConteudoCarrossel } from "@/lib/types/destaque";
+import Link from "next/link";
+import CardDestaque from "@/components/features/destaques/CardDestaque";
 
 
-interface ConteudosCarouselProps<T extends Conteudo> {
+interface ConteudosCarouselProps {
   title: string;
-  tipo: TipoConteudo;
-  loading?: "eager" | "lazy";
-  conteudos: T[];
-  pagination?: TmdbPagination;
-  loadNextPage?: (
-    page: number,
-  ) => Promise<ActionResult<TmdbPage<T>>>;
+  hrefVerMais: string;
+  conteudos: ConteudoCarrossel[];
+  erro?: string;
+  emptyMessage?: string;
+  textoVerMais?: string;
 }
 
 
-export default function ConteudosCarousel<T extends Conteudo>({
+export default function ConteudosCarousel({
   title,
-  tipo,
-  loading,
+  hrefVerMais,
   conteudos,
-  pagination,
-  loadNextPage,
-}: ConteudosCarouselProps<T>) {
-  const [currentPagination, setCurrentPagination] = useState(pagination);
-
+  erro,
+  emptyMessage,
+  textoVerMais = "Ver mais",
+}: ConteudosCarouselProps) {
   const {
     carouselRef,
     items,
@@ -43,26 +37,19 @@ export default function ConteudosCarousel<T extends Conteudo>({
   } = useCarousel({
     initialItems: conteudos,
     getItemId: (conteudo) => conteudo.id,
-    initialHasMore: pagination?.has_more ?? false,
-    loadMore: loadNextPage
-      ? async () => {
-          if (!currentPagination) return null;
-
-          const result = await loadNextPage(currentPagination.page + 1);
-          if (!result.success || !result.data) return null;
-
-          setCurrentPagination(result.data.pagination);
-          return {
-            items: result.data.data,
-            hasMore: result.data.pagination.has_more,
-          };
-        }
-      : undefined,
   });
 
   return (
     <CarouselSection
       title={title}
+      headerAction={
+        <Link
+          href={hrefVerMais}
+          className="text-sm font-semibold text-primary hover:underline focus-visible:outline-2 focus-visible:outline-primary"
+        >
+          {textoVerMais}
+        </Link>
+      }
       items={items}
       getItemKey={(conteudo) => conteudo.id}
       carouselRef={carouselRef}
@@ -73,8 +60,10 @@ export default function ConteudosCarousel<T extends Conteudo>({
       onScrollNext={scrollNext}
       onAfterChange={handleAfterChange}
       renderItem={(conteudo) => (
-        <CardConteudo conteudo={conteudo} loading={loading} tipo={tipo} />
+        <CardDestaque conteudo={conteudo} />
       )}
+      error={erro}
+      emptyMessage={emptyMessage ?? "Ainda não há conteúdos com pelo menos 5 avaliações."}
     />
   );
 }

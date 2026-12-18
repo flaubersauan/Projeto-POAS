@@ -4,6 +4,11 @@ from auth.dependencies import CurrentUsuarioDep
 from schemas.pagination.tmdb import TmdbPage, TmdbPagination, TmdbPaginationParams
 from schemas.filme import FilmeFiltros, FilmeListRead, FilmeRead, GeneroFilme
 from schemas.pagination.cursor import CursorMediaPaginationParams, CursorPage
+from schemas.destaque import (
+    DestaqueConteudoRead,
+    DestaquePage,
+    DestaquePaginationParams,
+)
 from services import AssistidoServiceDep, FilmeServiceDep, AvaliacaoServiceDep
 from services.favorito import FavoritoServiceDep
 from schemas.avaliacao import (
@@ -42,6 +47,19 @@ def buscar_filmes(
             has_more=paginacao.page < total_pages,
         ),
     )
+
+
+@filmes_router.get(
+    "/destaques",
+    response_model=DestaquePage[DestaqueConteudoRead],
+    summary="Listar filmes mais bem avaliados",
+)
+def listar_filmes_destaque(
+    avaliacao_service: AvaliacaoServiceDep,
+    paginacao: DestaquePaginationParams = Depends(),
+):
+    """Inclui apenas conteúdos com cinco avaliações; desempata por volume e ID."""
+    return avaliacao_service.list_destaques(TipoConteudo.FILME, paginacao)
 
 
 @filmes_router.get("/em-alta", response_model=TmdbPage[FilmeListRead])

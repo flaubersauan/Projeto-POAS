@@ -8,9 +8,9 @@ import { HiFilm, HiHome, HiTv, HiUser } from "react-icons/hi2";
 
 const navItems = [
   { href: "/home", label: "Início", icon: HiHome, disponivel: true },
-  { href: "/filmes", label: "Filmes", icon: HiFilm, disponivel: false },
-  { href: "/series", label: "Séries", icon: HiTv, disponivel: false },
-  { href: "/animes", label: "Animes", icon: GiSharpShuriken, disponivel: false },
+  { href: "/filmes", label: "Filmes", icon: HiFilm, disponivel: true },
+  { href: "/series", label: "Séries", icon: HiTv, disponivel: true },
+  { href: "/animes", label: "Animes", icon: GiSharpShuriken, disponivel: true },
   {
     href: "/perfil",
     label: "Perfil",
@@ -32,11 +32,12 @@ export default function NavegacaoHeader({
       {navItems
         .filter((item) => !item.requerAutenticacao || autenticado)
         .map(({ href, label, icon: Icon, disponivel }) => {
+          const ativo = pathname === href || pathname.startsWith(`${href}/`);
           const className = clsx(
             "group flex min-w-0 flex-1 items-center justify-center gap-1 rounded-lg px-1 py-2 text-xs transition-color sm:gap-2 sm:px-3 sm:text-base",
             disponivel && "hover:bg-surface-hover hover:text-foreground",
             disponivel &&
-              pathname === href &&
+              ativo &&
               "bg-surface-hover text-primary underline hover:text-primary",
             !disponivel && "cursor-not-allowed text-foreground-muted",
           );
@@ -59,7 +60,7 @@ export default function NavegacaoHeader({
             <Link
               key={label}
               href={href}
-              aria-current={pathname === href ? "page" : undefined}
+              aria-current={ativo ? "page" : undefined}
               className={className}
             >
               {conteudo}

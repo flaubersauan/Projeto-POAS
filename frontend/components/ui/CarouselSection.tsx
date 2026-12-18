@@ -16,6 +16,9 @@ export const DEFAULT_CAROUSEL_RESPONSIVE = {
 
 interface CarouselSectionProps<T> {
   title: string;
+  headerAction?: ReactNode;
+  emptyMessage?: string;
+  error?: string;
   items: T[];
   getItemKey: (item: T) => string | number;
   renderItem: (item: T) => ReactNode;
@@ -34,6 +37,9 @@ interface CarouselSectionProps<T> {
 
 export default function CarouselSection<T>({
   title,
+  headerAction,
+  emptyMessage = "Nenhum conteúdo disponível.",
+  error,
   items,
   getItemKey,
   renderItem,
@@ -51,11 +57,12 @@ export default function CarouselSection<T>({
   return (
     <section aria-labelledby={titleId} className="mx-auto max-w-375">
       <div className="mb-4 flex items-center justify-between border-b border-surface-border pb-2">
-        <h1 id={titleId} className="text-2xl font-bold text-foreground">
+        <h2 id={titleId} className="text-2xl font-bold text-foreground">
           {title}
-        </h1>
+        </h2>
 
-        <div className="flex gap-2">
+        <div className="flex items-center gap-2">
+          {headerAction}
           <button
             type="button"
             aria-label={`${title}: anteriores`}
@@ -79,21 +86,31 @@ export default function CarouselSection<T>({
         </div>
       </div>
 
-      <Carousel
-        ref={carouselRef}
-        responsive={responsive}
-        arrows={false}
-        swipeable
-        draggable
-        infinite={false}
-        afterChange={onAfterChange}
-        itemClass="flex justify-center px-1.5"
-        containerClass="pb-3"
-      >
-        {items.map((item) => (
-          <div key={getItemKey(item)}>{renderItem(item)}</div>
-        ))}
-      </Carousel>
+      {error ? (
+        <p className="py-8 text-center text-sm text-red-500" role="alert">
+          {error}
+        </p>
+      ) : items.length === 0 ? (
+        <p className="py-8 text-center text-sm text-foreground-muted" role="status">
+          {emptyMessage}
+        </p>
+      ) : (
+        <Carousel
+          ref={carouselRef}
+          responsive={responsive}
+          arrows={false}
+          swipeable
+          draggable
+          infinite={false}
+          afterChange={onAfterChange}
+          itemClass="flex justify-center px-1.5"
+          containerClass="pb-3"
+        >
+          {items.map((item) => (
+            <div key={getItemKey(item)}>{renderItem(item)}</div>
+          ))}
+        </Carousel>
+      )}
     </section>
   );
 }

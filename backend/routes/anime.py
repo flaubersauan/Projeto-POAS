@@ -3,6 +3,11 @@ from fastapi import APIRouter, Depends, status
 from auth.dependencies import CurrentUsuarioDep
 from schemas.anime import AnimeFiltros, AnimeRead, CategoriaRead
 from schemas.pagination.cursor import CursorMediaPaginationParams, CursorPage
+from schemas.destaque import (
+    DestaqueConteudoRead,
+    DestaquePage,
+    DestaquePaginationParams,
+)
 from schemas.pagination.kitsu import (
     KitsuPaginationParams,
     KitsuPage,
@@ -47,20 +52,17 @@ def buscar_animes(
     )
 
 
-@animes_router.get("/em-alta", response_model=KitsuPage[AnimeRead])
-def listar_animes_em_alta(
-    anime_service: AnimeServiceDep,
-    paginacao: KitsuPaginationParams = Depends(),
+@animes_router.get(
+    "/destaques",
+    response_model=DestaquePage[DestaqueConteudoRead],
+    summary="Listar animes mais bem avaliados",
+)
+def listar_animes_destaque(
+    avaliacao_service: AvaliacaoServiceDep,
+    paginacao: DestaquePaginationParams = Depends(),
 ):
-    animes, total_results = anime_service.list_animes_em_alta(paginacao=paginacao)
-
-    return KitsuPage(
-        data=animes,
-        pagination=KitsuPagination.build(
-            page=paginacao.page,
-            total_results=total_results,
-        ),
-    )
+    """Ranking local com mínimo de cinco avaliações, sem depender do Kitsu."""
+    return avaliacao_service.list_destaques(TipoConteudo.ANIME, paginacao)
 
 
 @animes_router.get("/populares", response_model=KitsuPage[AnimeRead])

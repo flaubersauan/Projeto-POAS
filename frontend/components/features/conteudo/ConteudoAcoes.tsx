@@ -145,7 +145,7 @@ export function ConteudoAcoes({
         ) : (
           <HiOutlineEye aria-hidden="true" className="size-4" />
         )}
-        {assistido ? "Assistido" : "Assistido"}
+        {assistido ? "Assistido" : "Marcar como assistido"}
       </Button>
     </>
   );

@@ -152,6 +152,8 @@ class FilmeRepository:
             f"{TMDB_API_URL}/trending/movie/week",
             params=params,
             headers=HEADERS_TMDB,
+            cache_ttl_seconds=900,
+            stale_if_error_seconds=86400,
         )
 
         filmes = FilmeMapper.map_filmes(data.get("results", []))

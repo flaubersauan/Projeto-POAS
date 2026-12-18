@@ -79,9 +79,9 @@ export default function CardConteudo<T extends Conteudo>({
         />
       )}
       <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 translate-y-3 p-4 opacity-0 transition-all duration-300 group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:translate-y-0 group-focus-within:opacity-100">
-        <h2 className="font-sansation text-center text-sm font-bold leading-tight text-white sm:text-base lg:text-lg">
+        <h3 className="font-sansation text-center text-sm font-bold leading-tight text-white sm:text-base lg:text-lg">
           {titulo}
-        </h2>
+        </h3>
         {exibirTituloAlternativo && (
           <p className="mt-1 text-center text-xs leading-tight text-white/70 sm:text-sm">
             {tituloAlternativo}

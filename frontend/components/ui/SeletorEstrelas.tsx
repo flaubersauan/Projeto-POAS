@@ -5,7 +5,7 @@ import { HiOutlineStar, HiStar } from "react-icons/hi2";
 import { useState, type KeyboardEvent, type PointerEvent } from "react";
 
 interface SeletorEstrelasProps {
-  value: number;
+  value: number | null;
   onChange: (valor: number) => void;
   disabled?: boolean;
   "aria-invalid"?: boolean;
@@ -18,7 +18,7 @@ export default function SeletorEstrelas({
   "aria-invalid": ariaInvalid,
 }: SeletorEstrelasProps) {
   const [preview, setPreview] = useState<number | null>(null);
-  const exibido = preview ?? value;
+  const exibido = preview ?? value ?? 0;
 
   function calcularNota(
     indice: number,
@@ -31,7 +31,7 @@ export default function SeletorEstrelas({
 
   function handleTeclado(event: KeyboardEvent<HTMLSpanElement>) {
     if (disabled) return;
-    let proxima = value;
+    let proxima = value ?? 0;
     if (event.key === "ArrowRight" || event.key === "ArrowUp") proxima += 0.5;
     else if (event.key === "ArrowLeft" || event.key === "ArrowDown") proxima -= 0.5;
     else if (event.key === "Home") proxima = 0.5;
@@ -41,10 +41,13 @@ export default function SeletorEstrelas({
     onChange(Math.min(5, Math.max(0.5, proxima)));
   }
 
-  const valorTexto = exibido.toLocaleString("pt-BR", {
-    minimumFractionDigits: 1,
-    maximumFractionDigits: 1,
-  });
+  const valorTexto =
+    value === null
+      ? "Nenhuma nota selecionada"
+      : `${value.toLocaleString("pt-BR", {
+          minimumFractionDigits: 1,
+          maximumFractionDigits: 1,
+        })} de 5 estrelas`;
 
   return (
     <span
@@ -53,8 +56,8 @@ export default function SeletorEstrelas({
       aria-label="Nota"
       aria-valuemin={0.5}
       aria-valuemax={5}
-      aria-valuenow={value}
-      aria-valuetext={`${valorTexto} de 5 estrelas`}
+      aria-valuenow={value ?? undefined}
+      aria-valuetext={valorTexto}
       aria-invalid={ariaInvalid}
       aria-disabled={disabled}
       onKeyDown={handleTeclado}

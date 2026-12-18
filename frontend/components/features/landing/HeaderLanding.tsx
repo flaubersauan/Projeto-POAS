@@ -1,7 +1,8 @@
 "use client";
 
-import Button from "@/components/ui/Button";
+import { buttonVariants } from "@/components/ui/Button";
 import Logo from "@/components/ui/Logo";
+import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 export default function HeaderLanding() {
@@ -18,25 +19,21 @@ export default function HeaderLanding() {
       "
     >
       <div>
-        <a href="/home">
+        <Link href="/home">
           <Logo />
-        </a>
+        </Link>
       </div>
       <div className="flex items-center gap-4">
-        {['/', '/cadastro'].includes(pathname) && 
-          (<a href="/login">
-            <Button>
-              Entrar
-            </Button>
-          </a>)
-        }
-        {['/', '/login'].includes(pathname) && 
-          (<a href="/cadastro">
-            <Button>
-              Cadastrar-se
-            </Button>
-          </a>)
-        }
+        {["/", "/cadastro"].includes(pathname) && (
+          <Link href="/login" className={buttonVariants()}>
+            Entrar
+          </Link>
+        )}
+        {["/", "/login"].includes(pathname) && (
+          <Link href="/cadastro" className={buttonVariants()}>
+            Cadastrar-se
+          </Link>
+        )}
       </div>
     </header>
   );

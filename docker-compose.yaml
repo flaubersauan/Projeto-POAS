@@ -36,7 +36,8 @@ services:
       JWT_REFRESH_EXPIRE_DAYS: ${JWT_REFRESH_EXPIRE_DAYS:-7}
       REFRESH_REUSE_GRACE_SECONDS: ${REFRESH_REUSE_GRACE_SECONDS:-10}
     ports:
-      - "8000:8000"
+      # Publicada apenas no host local; o frontend usa a rede interna do Compose.
+      - "127.0.0.1:8000:8000"
     volumes:
       - storage:/app/storage
     networks:

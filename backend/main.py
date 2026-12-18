@@ -74,7 +74,9 @@ app.mount(f"/{STORAGE}", StaticFiles(directory=STORAGE), name="storage")
 
 @app.exception_handler(Exception)
 def generic_handler(request: Request, exc: Exception):
-    print(exc)
+    logger.exception(
+        "Erro interno ao processar %s %s", request.method, request.url.path
+    )
     return JSONResponse(
         status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
         content={"detail": "Erro interno"},

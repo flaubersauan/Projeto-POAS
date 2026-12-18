@@ -16,7 +16,6 @@ export interface SerieListagem {
 	titulo_original: string;
 	idioma_original: string;
 	descricao: string | null;
-	status: string;
 	data_lancamento: string | null;
 	imagens: ImagensConteudo;
 	generos_ids: number[];

@@ -147,6 +147,8 @@ class SerieRepository:
             f"{TMDB_API_URL}/trending/tv/week",
             params=params,
             headers=HEADERS_TMDB,
+            cache_ttl_seconds=900,
+            stale_if_error_seconds=86400,
         )
 
         series = SerieMapper.map_series(data.get("results", []))

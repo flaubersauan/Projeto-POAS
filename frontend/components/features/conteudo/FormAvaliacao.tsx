@@ -33,7 +33,9 @@ export default function FormAvaliacao({
   } = useForm<AvaliacaoFormData>({
     resolver: zodResolver(avaliacaoSchema),
     defaultValues: {
-      estrelas: valoresIniciais?.estrelas ?? 0.5,
+      ...(valoresIniciais
+        ? { estrelas: valoresIniciais.estrelas }
+        : {}),
       comentario: valoresIniciais?.comentario ?? "",
     },
   });
@@ -51,7 +53,7 @@ export default function FormAvaliacao({
         render={({ field }) => (
           <div>
             <SeletorEstrelas
-              value={field.value}
+              value={field.value ?? null}
               onChange={field.onChange}
               disabled={enviando}
               aria-invalid={Boolean(errors.estrelas)}

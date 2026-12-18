@@ -1,3 +1,4 @@
+from exceptions import NotFoundException
 from models import Avaliacao, Conteudo, Usuario
 from models.conteudo import TipoConteudo
 from schemas.avaliacao import (
@@ -23,18 +24,25 @@ class AvaliacaoMapper:
         """
         match conteudo.tipo:
             case TipoConteudo.FILME:
-                entidade, mapper = conteudo.filme, FilmeMapper
+                entidade = conteudo.filme
+                if entidade is None:
+                    raise NotFoundException("Metadados do filme não encontrados")
+                capa = FilmeMapper.map_image(entidade.capa, "w500")
+                banner = FilmeMapper.map_image(entidade.banner, "original")
             case TipoConteudo.SERIE:
-                entidade, mapper = conteudo.serie, SerieMapper
+                entidade = conteudo.serie
+                if entidade is None:
+                    raise NotFoundException("Metadados da série não encontrados")
+                capa = SerieMapper.map_image(entidade.capa, "w500")
+                banner = SerieMapper.map_image(entidade.banner, "original")
             case TipoConteudo.ANIME:
                 # Kitsu já guarda URLs completas, sem prefixo de imagem
-                entidade, mapper = conteudo.anime, None
-
-        if mapper is None:
-            capa, banner = entidade.capa, entidade.banner
-        else:
-            capa = mapper.map_image(entidade.capa, "w500")
-            banner = mapper.map_image(entidade.banner, "original")
+                entidade = conteudo.anime
+                if entidade is None:
+                    raise NotFoundException("Metadados do anime não encontrados")
+                capa, banner = entidade.capa, entidade.banner
+            case _:
+                raise NotFoundException("Tipo de conteúdo não reconhecido")
 
         return ConteudoAvaliacao(
             id=conteudo.id_externo,

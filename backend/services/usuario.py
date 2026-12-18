@@ -17,6 +17,8 @@ from exceptions import (
     UnsupportedMediaTypeException,
 )
 
+MAX_IMAGEM_PERFIL_BYTES = 5 * 1024 * 1024
+
 
 def salvar_imagem(imagem: UploadFile) -> str:
     "Salva a imagem no storage e retorna o caminho para ela"
@@ -24,9 +26,15 @@ def salvar_imagem(imagem: UploadFile) -> str:
     EXTENSOES_PERMITIDAS = [".jpg", ".jpeg", ".png", ".webp"]
 
     try:
-        conteudo = imagem.file.read()
+        conteudo = imagem.file.read(MAX_IMAGEM_PERFIL_BYTES + 1)
     except OSError as exc:
         raise RuntimeError("Não foi possível ler a imagem enviada") from exc
+
+    if len(conteudo) > MAX_IMAGEM_PERFIL_BYTES:
+        raise HTTPException(
+            status_code=status.HTTP_413_CONTENT_TOO_LARGE,
+            detail="A imagem deve ter no máximo 5 MiB",
+        )
 
     mime_type = magic.from_buffer(conteudo[:2048], mime=True)
     if mime_type not in TIPOS_PERMITIDOS:
@@ -34,7 +42,7 @@ def salvar_imagem(imagem: UploadFile) -> str:
             f"Tipo {mime_type} não suportado, use JPEG, PNG ou WebP"
         )
 
-    extensao = Path(imagem.filename).suffix.lower()
+    extensao = Path(imagem.filename or "").suffix.lower()
     if extensao not in EXTENSOES_PERMITIDAS:
         raise UnsupportedMediaTypeException(
             f"Extensão {extensao} não suportada, use .jpg, .jpeg, .png ou .webp"

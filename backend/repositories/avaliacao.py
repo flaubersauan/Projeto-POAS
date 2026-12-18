@@ -1,4 +1,4 @@
-from typing import Annotated
+from typing import Annotated, TypedDict
 from decimal import Decimal, ROUND_HALF_UP
 
 from fastapi import Depends
@@ -6,8 +6,23 @@ from sqlalchemy import and_, func, or_, select
 
 from database import SessionDep
 from models import Avaliacao, Usuario, Conteudo
+from models.anime import Anime
 from models.conteudo import TipoConteudo
+from models.filme import Filme
+from models.serie import Serie
+from schemas.destaque import DestaqueCursor, MINIMO_AVALIACOES_DESTAQUE
 from schemas.pagination.cursor import OrdenacaoCursor
+
+
+class DestaqueRow(TypedDict):
+    conteudo_id: int
+    id_externo: int
+    titulo: str
+    titulo_original: str
+    capa: str | None
+    banner: str | None
+    media: Decimal | float
+    total: int
 
 
 class AvaliacaoRepository:
@@ -152,6 +167,66 @@ class AvaliacaoRepository:
             else None
         )
         return media, total, distribuicao
+
+    def list_destaques(
+        self,
+        tipo: TipoConteudo,
+        limit: int,
+        cursor: DestaqueCursor | None = None,
+    ) -> tuple[list[DestaqueRow], bool]:
+        """Lista conteúdos em cache por média, volume e ID estável."""
+        cache_model = {
+            TipoConteudo.FILME: Filme,
+            TipoConteudo.SERIE: Serie,
+            TipoConteudo.ANIME: Anime,
+        }[tipo]
+        media = func.avg(Avaliacao.estrelas)
+        total = func.count(Avaliacao.id)
+        statement = (
+            select(
+                Conteudo.id.label("conteudo_id"),
+                Conteudo.id_externo.label("id_externo"),
+                cache_model.titulo.label("titulo"),
+                cache_model.titulo_original.label("titulo_original"),
+                cache_model.capa.label("capa"),
+                cache_model.banner.label("banner"),
+                media.label("media"),
+                total.label("total"),
+            )
+            .join(Avaliacao, Avaliacao.conteudo_id == Conteudo.id)
+            .join(cache_model, cache_model.conteudo_id == Conteudo.id)
+            .where(Conteudo.tipo == tipo)
+            .group_by(
+                Conteudo.id,
+                Conteudo.id_externo,
+                cache_model.titulo,
+                cache_model.titulo_original,
+                cache_model.capa,
+                cache_model.banner,
+            )
+            .having(total >= MINIMO_AVALIACOES_DESTAQUE)
+        )
+
+        if cursor:
+            statement = statement.having(
+                or_(
+                    media < cursor.media,
+                    and_(media == cursor.media, total < cursor.total),
+                    and_(
+                        media == cursor.media,
+                        total == cursor.total,
+                        Conteudo.id > cursor.conteudo_id,
+                    ),
+                )
+            )
+
+        rows = self.session.execute(
+            statement.order_by(media.desc(), total.desc(), Conteudo.id.asc()).limit(
+                limit + 1
+            )
+        ).mappings().all()
+        has_more = len(rows) > limit
+        return [dict(row) for row in rows[:limit]], has_more
 
     def create_avaliacao(self, avaliacao: Avaliacao) -> Avaliacao:
         self.session.add(avaliacao)

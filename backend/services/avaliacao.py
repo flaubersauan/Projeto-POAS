@@ -1,6 +1,11 @@
+import base64
+import binascii
+import json
 from typing import Annotated
+from decimal import Decimal, ROUND_HALF_UP
 
-from fastapi import Depends
+from fastapi import Depends, HTTPException, status
+from pydantic import ValidationError
 from sqlalchemy.exc import IntegrityError
 
 from mappers.avaliacao import AvaliacaoMapper
@@ -8,6 +13,7 @@ from models.conteudo import TipoConteudo
 from exceptions import ConflictException, NotFoundException
 from models import Avaliacao
 from repositories import AvaliacaoRepositoryDep
+from repositories.avaliacao import DestaqueRow
 from schemas.avaliacao import (
     AvaliacaoConteudoRead,
     AvaliacaoUsuarioRead,
@@ -16,12 +22,21 @@ from schemas.avaliacao import (
     AvaliacaoResumoRead,
     AvaliacaoDistribuicaoItem,
 )
+from schemas.destaque import (
+    DestaqueConteudoRead,
+    DestaqueCursor,
+    DestaquePage,
+    DestaquePagination,
+    DestaquePaginationParams,
+)
+from schemas.conteudo import ImagensConteudo
 from services.usuario import UsuarioServiceDep
 from services.conteudo import ConteudoServiceDep
 from services.serie import SerieServiceDep
 from services.filme import FilmeServiceDep
 from services.anime import AnimeServiceDep
 from schemas.pagination.cursor import CursorPagination, OrdenacaoCursor
+from mappers.filme import FilmeMapper
 
 
 class AvaliacaoService:
@@ -57,6 +72,86 @@ class AvaliacaoService:
                 )
                 for estrela in (passo / 2 for passo in range(1, 11))
             ],
+        )
+
+    def list_destaques(
+        self, tipo: TipoConteudo, params: DestaquePaginationParams
+    ) -> DestaquePage[DestaqueConteudoRead]:
+        cursor = self._decode_destaque_cursor(params.cursor)
+        rows, has_more = self.avaliacao_repository.list_destaques(
+            tipo, params.limit, cursor
+        )
+        items = [self._map_destaque(row, tipo) for row in rows]
+        next_cursor = (
+            self._encode_destaque_cursor(rows[-1]) if has_more and rows else None
+        )
+        return DestaquePage(
+            data=items,
+            pagination=DestaquePagination(cursor=next_cursor, has_more=has_more),
+        )
+
+    @staticmethod
+    def _decode_destaque_cursor(value: str | None) -> DestaqueCursor | None:
+        if value is None:
+            return None
+
+        try:
+            padding = "=" * (-len(value) % 4)
+            payload = base64.b64decode(
+                value + padding,
+                altchars=b"-_",
+                validate=True,
+            )
+            return DestaqueCursor.model_validate(json.loads(payload))
+        except (
+            binascii.Error,
+            UnicodeDecodeError,
+            json.JSONDecodeError,
+            ValidationError,
+            ValueError,
+            TypeError,
+        ) as error:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                detail="Cursor de destaque inválido",
+            ) from error
+
+    @staticmethod
+    def _encode_destaque_cursor(row: DestaqueRow) -> str:
+        cursor = {
+            "media": str(row["media"]),
+            "total": int(row["total"]),
+            "conteudo_id": int(row["conteudo_id"]),
+        }
+        payload = json.dumps(cursor, separators=(",", ":"), sort_keys=True)
+        return base64.urlsafe_b64encode(payload.encode()).decode().rstrip("=")
+
+    @staticmethod
+    def _map_destaque(
+        row: DestaqueRow, tipo: TipoConteudo
+    ) -> DestaqueConteudoRead:
+        if tipo is TipoConteudo.ANIME:
+            imagens = ImagensConteudo(
+                capa=row["capa"],
+                banner=row["banner"],
+            )
+        else:
+            imagens = ImagensConteudo(
+                capa=FilmeMapper.map_image(row["capa"], "w500"),
+                banner=FilmeMapper.map_image(row["banner"], "original"),
+            )
+
+        media = Decimal(str(row["media"])).quantize(
+            Decimal("0.1"), rounding=ROUND_HALF_UP
+        )
+        return DestaqueConteudoRead(
+            id=int(row["id_externo"]),
+            tipo=tipo,
+            titulo=str(row["titulo"]),
+            titulo_original=str(row["titulo_original"]),
+            imagens=imagens,
+            media_avaliacoes=float(media),
+            total_avaliacoes=int(row["total"]),
         )
 
     def list_avaliacoes_usuario(

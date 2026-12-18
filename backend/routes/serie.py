@@ -6,6 +6,7 @@ from auth.dependencies import CurrentUsuarioDep
 from schemas.pagination.tmdb import TmdbPage, TmdbPagination, TmdbPaginationParams
 from schemas.serie import GeneroSerie, SerieFiltros, SerieListRead, SerieRead
 from schemas.pagination.cursor import CursorMediaPaginationParams, CursorPage
+from schemas.destaque import DestaqueConteudoRead, DestaquePage, DestaquePaginationParams
 from schemas.avaliacao import (
     AvaliacaoConteudoRead,
     AvaliacaoCreate,
@@ -40,6 +41,19 @@ def buscar_series(
             has_more=paginacao.page < total_pages,
         ),
     )
+
+
+@series_router.get(
+    "/destaques",
+    response_model=DestaquePage[DestaqueConteudoRead],
+    summary="Listar séries mais bem avaliadas",
+)
+def listar_series_destaque(
+    avaliacao_service: AvaliacaoServiceDep,
+    paginacao: DestaquePaginationParams = Depends(),
+):
+    """Inclui apenas conteúdos com cinco avaliações; desempata por volume e ID."""
+    return avaliacao_service.list_destaques(TipoConteudo.SERIE, paginacao)
 
 
 @series_router.get("/em-alta", response_model=TmdbPage[SerieListRead])

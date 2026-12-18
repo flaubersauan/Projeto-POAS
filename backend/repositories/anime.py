@@ -79,16 +79,6 @@ class AnimeRepository:
         params = self._build_filter_params(filtros, paginacao)
         return self._fetch_animes(params)
 
-    # TODO tá retornando só os animes populares
-    def list_animes_em_alta(
-        self, paginacao: KitsuPaginationParams
-    ) -> tuple[list[AnimeRead], int]:
-        # /trending/anime do Kitsu não retorna meta.count,
-        # então usa o /anime ordenado por popularidade para manter a paginação
-        params = paginacao.to_kitsu_query_params()
-        params["sort"] = "popularityRank"
-        return self._fetch_animes(params)
-
     def list_animes_populares(
         self, paginacao: KitsuPaginationParams
     ) -> tuple[list[AnimeRead], int]:

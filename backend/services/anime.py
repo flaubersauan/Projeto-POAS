@@ -62,11 +62,6 @@ class AnimeService:
         self._validar_filtros(filtros)
         return self.anime_repository.search_animes(filtros=filtros, paginacao=paginacao)
 
-    def list_animes_em_alta(
-        self, paginacao: KitsuPaginationParams
-    ) -> tuple[list[AnimeRead], int]:
-        return self.anime_repository.list_animes_em_alta(paginacao)
-
     def list_animes_populares(
         self, paginacao: KitsuPaginationParams
     ) -> tuple[list[AnimeRead], int]:

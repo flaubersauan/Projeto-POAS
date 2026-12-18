@@ -31,6 +31,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Run unit tests
+        run: npm test
+
       - name: Check lint
         run: npm run lint
 
@@ -39,3 +42,23 @@ jobs:
 
       - name: Build application
         run: npm run build
+
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps chromium
+
+      - name: Start E2E environment
+        run: |
+          cd ..
+          cp .env.e2e.example .env.e2e
+          docker compose --env-file .env.e2e -f docker-compose.yaml -f docker-compose.e2e.yaml up --build -d --wait --wait-timeout 240
+
+      - name: Run end-to-end tests
+        run: npm run test:e2e
+
+      - name: Stop E2E environment
+        if: always()
+        run: |
+          cd ..
+          if [ -f .env.e2e ]; then
+            docker compose --env-file .env.e2e -f docker-compose.yaml -f docker-compose.e2e.yaml down
+          fi

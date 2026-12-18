@@ -7,10 +7,12 @@ import pytest
 from fastapi import HTTPException
 from jose import jwt
 
-from auth import decode_access_token, decode_refresh_token
+from auth import decode_access_token, decode_refresh_token, get_password_hash
 from auth.dependencies import get_current_usuario
 from auth.jwt import REFRESH_SECRET_KEY
+from exceptions import EntityNotFoundException
 from services.auth import AuthService
+from schemas.auth import LoginInput
 from utils import get_now_datetime_utc
 
 
@@ -79,6 +81,9 @@ class FakeUsuarioRepository:
     def get_usuario(self, usuario_id):
         return self.usuario if self.usuario.id == usuario_id else None
 
+    def get_usuario_by_email(self, email):
+        return self.usuario if self.usuario.email == email else None
+
 
 def create_service(shared, usuario):
     session = FakeSession()
@@ -94,6 +99,26 @@ def create_refresh_family():
     tokens = service._emitir_tokens(usuario, "test-family")
     session.commit()
     return shared, usuario, tokens
+
+
+def test_login_issues_access_and_refresh_tokens():
+    shared = SharedRefreshTokens()
+    usuario = SimpleNamespace(
+        id=42,
+        email="login@example.com",
+        senha_hash=get_password_hash("valid-password"),
+        token_version=0,
+    )
+    service, _session = create_service(shared, usuario)
+
+    tokens = service.autenticar(
+        LoginInput(email=usuario.email, senha="valid-password"),
+        "192.0.2.1",
+    )
+
+    assert decode_access_token(tokens["access_token"])["sub"] == str(usuario.id)
+    assert decode_refresh_token(tokens["refresh_token"])["sub"] == str(usuario.id)
+    assert len(shared.records) == 1
 
 
 def refresh_and_commit(service, session, token):

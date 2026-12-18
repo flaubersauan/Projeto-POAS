@@ -10,6 +10,8 @@ from models.conteudo import ApiFonte, TipoConteudo
 from repositories.avaliacao import AvaliacaoRepository
 from schemas.pagination.cursor import OrdenacaoCursor
 
+DATA_CRIACAO = datetime(2026, 1, 1, tzinfo=timezone.utc)
+
 
 def _create_review_database():
     engine = create_engine("sqlite://")
@@ -48,7 +50,7 @@ def _create_review_database():
             usuario_id=usuario.id,
             conteudo_id=conteudo.id,
             estrelas=8.0,
-            data_criacao=datetime.now(timezone.utc),
+            data_criacao=DATA_CRIACAO,
         )
         for conteudo in conteudos
     ]
@@ -76,6 +78,26 @@ def test_user_review_page_eager_loads_content_metadata():
     assert len(mapped) == 2
     assert has_more is False
     assert len(statements) == 1
+    session.close()
+    engine.dispose()
+
+
+def test_review_cursor_uses_id_to_break_equal_creation_dates():
+    engine, session = _create_review_database()
+    usuario = session.get(Usuario, 1)
+    repository = AvaliacaoRepository(session)
+
+    first_page, has_more = repository.list_avaliacoes_by_usuario(
+        usuario, 0, 1, OrdenacaoCursor.RECENTES
+    )
+    second_page, has_more_after_cursor = repository.list_avaliacoes_by_usuario(
+        usuario, first_page[-1].id, 1, OrdenacaoCursor.RECENTES
+    )
+
+    assert [item.id for item in first_page] == [2]
+    assert [item.id for item in second_page] == [1]
+    assert has_more is True
+    assert has_more_after_cursor is False
     session.close()
     engine.dispose()
 

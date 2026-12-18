@@ -1,0 +1,30 @@
+services:
+  catalog-mock:
+    image: node:22-alpine
+    working_dir: /app
+    command: ["node", "server.mjs"]
+    volumes:
+      - ./frontend/e2e/catalog-mock/server.mjs:/app/server.mjs:ro
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:8090/health').then(response => process.exit(response.ok ? 0 : 1)).catch(() => process.exit(1))"
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - private-network
+
+  backend:
+    environment:
+      TMDB_API_URL: http://catalog-mock:8090/3
+      KITSU_API_URL: http://catalog-mock:8090/kitsu
+    depends_on:
+      catalog-mock:
+        condition: service_healthy
+
+  frontend:
+    environment:
+      COOKIE_SECURE: "false"

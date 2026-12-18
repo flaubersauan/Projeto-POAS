@@ -6,6 +6,7 @@ from pathlib import Path
 from fastapi import FastAPI, Request, status
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import JSONResponse
+from sqlalchemy import text
 
 from constants import STORAGE
 from database import SessionFactory
@@ -67,6 +68,13 @@ async def lifespan(_app: FastAPI):
 
 app = FastAPI(lifespan=lifespan)
 app.mount(f"/{STORAGE}", StaticFiles(directory=STORAGE), name="storage")
+
+
+@app.get("/healthz", include_in_schema=False)
+def healthz():
+    with SessionFactory() as session:
+        session.execute(text("SELECT 1"))
+    return {"status": "ok"}
 
 
 # ── handlers de exceção ───────────────────────────────────────────────────────

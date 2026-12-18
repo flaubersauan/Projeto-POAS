@@ -99,9 +99,7 @@ def _serve_stale_data(
 
     if key is None or stale_if_error_seconds <= 0:
         return None
-    cached = _read_cached_data(
-        key, cache_ttl_seconds + stale_if_error_seconds
-    )
+    cached = _read_cached_data(key, cache_ttl_seconds + stale_if_error_seconds)
     if cached is None or cached[1] <= cache_ttl_seconds:
         return None
 
@@ -132,9 +130,7 @@ def get_data(
                           com status de erro (4xx / 5xx).
     """
     cache_key = _cache_key(url, params, headers) if cache_ttl_seconds > 0 else None
-    cached = _read_cached_data(
-        cache_key, cache_ttl_seconds + stale_if_error_seconds
-    )
+    cached = _read_cached_data(cache_key, cache_ttl_seconds + stale_if_error_seconds)
     if cached is not None and cached[1] <= cache_ttl_seconds:
         return cached[0]
 

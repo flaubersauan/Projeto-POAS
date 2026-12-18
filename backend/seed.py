@@ -546,13 +546,17 @@ if __name__ == "__main__":
     else:
         while True:
             try:
-                acao = int(input("""Qual ação o script deve realizar?
+                acao = int(
+                    input(
+                        """Qual ação o script deve realizar?
 
 1 - Popular todas as tabelas com dados fictícios para testes de performance
 2 - Popular os favoritos de um usuário com dados reais
 3 - Popular a lista de assistidos de um usuário com dados reais
 4 - Sair
-Escolha uma opção: """))
+Escolha uma opção: """
+                    )
+                )
             except (TypeError, ValueError):
                 print("Informe 1, 2, 3 ou 4.")
                 continue

@@ -50,7 +50,7 @@ app page -> feature component -> action -> lib/routes + lib/types -> backend API
 ## Data And Validation Conventions
 
 - Put backend URL construction in `lib/routes/`; use `lib/routes/api.ts` for the backend base URL and domain modules such as `usuario.ts` for endpoint paths.
-- Put shared API request and response contracts in `lib/types/`. Reuse existing types such as `CursorPaging` instead of duplicating them in pages or components.
+- Put shared API request and response contracts in `lib/types/`. Reuse existing types such as `CursorPagination` instead of duplicating them in pages or components.
 - Put Zod schemas in `lib/schemas/` when they are shared by a feature or define an external/input contract. Infer form types from schemas with `z.infer` when possible.
 - Keep API calls inside actions rather than directly in presentational components.
 - Use the `@/*` path alias for imports from the frontend root, for example `@/components/ui/Button` and `@/lib/utils`.
@@ -59,7 +59,7 @@ app page -> feature component -> action -> lib/routes + lib/types -> backend API
 
 - Global design tokens live in `app/globals.css`; use the existing CSS variables and Tailwind theme names (`primary`, `secondary`, `background`, and `foreground`) instead of introducing duplicate colors.
 - The application language is Portuguese (`pt-BR`); keep user-facing text consistent with that language.
-- The project uses Poppins through `next/font/google` in `app/layout.tsx`.
+- The project uses Poppins and Sansation through `next/font/google` in `app/layout.tsx`.
 - Use existing UI primitives before creating another equivalent button, logo, or input component.
 - Keep links and navigation in the appropriate page or feature component. Use Next.js navigation components/APIs when navigation behavior requires it.
 

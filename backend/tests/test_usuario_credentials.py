@@ -7,8 +7,9 @@ from pydantic import ValidationError
 from auth import get_password_hash, verify_password
 from auth.dependencies import get_current_usuario
 from auth.jwt import decode_access_token
+from exceptions import ConflictException
 from fastapi.security import HTTPAuthorizationCredentials
-from schemas.usuario import UsuarioUpdate
+from schemas.usuario import UsuarioCreate, UsuarioUpdate
 from services.auth import AuthService
 from services.usuario import UsuarioService
 from utils import get_now_datetime_utc
@@ -104,6 +105,19 @@ def create_usuario_service():
 def test_credential_updates_require_current_password(fields):
     with pytest.raises(ValidationError):
         UsuarioUpdate(**fields)
+
+
+def test_create_user_rejects_duplicate_email():
+    service, usuario, _refresh_tokens = create_usuario_service()
+
+    with pytest.raises(ConflictException, match="Já existe um usuário"):
+        service.create_usuario(
+            UsuarioCreate(
+                nome="Outra pessoa",
+                email=usuario.email,
+                senha="new-password",
+            )
+        )
 
 
 def test_wrong_current_password_does_not_change_credentials_or_sessions():

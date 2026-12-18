@@ -216,6 +216,7 @@ Essa requisição deve ser enviada ao Kitsu como:
 Modelo: `KitsuPagination`
 
 - `page`: página atual;
+- `total_pages`: quantidade total de páginas disponíveis no Kitsu;
 - `total_results`: quantidade total de resultados;
 - `has_more`: indica se existem mais resultados após a listagem atual.
 
@@ -226,6 +227,7 @@ Exemplo:
   "data": [],
   "pagination": {
     "page": 1,
+    "total_pages": 3,
     "total_results": 42,
     "has_more": true
   }

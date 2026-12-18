@@ -1,6 +1,7 @@
-from typing import Annotated
+from typing import Annotated, Callable
 
 from fastapi import Depends
+from sqlalchemy.exc import IntegrityError
 
 from mappers.assistido import AssistidoMapper
 from exceptions import ConflictException, EntityNotFoundException, NotFoundException
@@ -73,7 +74,10 @@ class AssistidoService:
         ):
             raise ConflictException("A série já está na lista de assistidos")
 
-        self.assistido_repository.add_assistido_serie(serie, usuario)
+        self._adicionar_com_conflito(
+            lambda: self.assistido_repository.add_assistido_serie(serie, usuario),
+            "A série já está na lista de assistidos",
+        )
 
     def add_assistido_filme(self, filme_id: int, usuario_id: int):
         usuario = self.usuario_service.get_usuario(usuario_id)
@@ -92,7 +96,10 @@ class AssistidoService:
         ):
             raise ConflictException("O filme já está na lista de assistidos")
 
-        self.assistido_repository.add_assistido_filme(filme, usuario)
+        self._adicionar_com_conflito(
+            lambda: self.assistido_repository.add_assistido_filme(filme, usuario),
+            "O filme já está na lista de assistidos",
+        )
 
     def add_assistido_anime(self, anime_id: int, usuario_id: int):
         usuario = self.usuario_service.get_usuario(usuario_id)
@@ -107,7 +114,19 @@ class AssistidoService:
         ):
             raise ConflictException("O anime já está na lista de assistidos")
 
-        self.assistido_repository.add_assistido_anime(anime, usuario)
+        self._adicionar_com_conflito(
+            lambda: self.assistido_repository.add_assistido_anime(anime, usuario),
+            "O anime já está na lista de assistidos",
+        )
+
+    def _adicionar_com_conflito(
+        self, adicionar: Callable[[], object], mensagem: str
+    ) -> None:
+        try:
+            adicionar()
+        except IntegrityError as error:
+            self.assistido_repository.session.rollback()
+            raise ConflictException(mensagem) from error
 
     def remove_assistido_serie(self, serie_id: int, usuario_id: int):
         usuario = self.usuario_service.get_usuario(usuario_id)

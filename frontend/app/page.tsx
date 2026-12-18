@@ -1,6 +1,7 @@
 import filmesLandingImage  from "@/assets/filmes-landing.jpeg"
 import HeaderLanding from "@/components/features/landing/HeaderLanding";
-import Button from "@/components/ui/Button";
+import { buttonVariants } from "@/components/ui/Button";
+import Link from "next/link";
 
 export default async function Landing() {
   return (
@@ -30,7 +31,9 @@ export default async function Landing() {
             </h1>
             <div className="space-x-4">
               <span className="text-xl">Quer avaliar? Crie sua conta</span>
-              <Button size="lg">Vamos lá</Button>
+              <Link href="/cadastro" className={buttonVariants({ size: "lg" })}>
+                Vamos lá
+              </Link>
             </div>
           </div>
         </main>

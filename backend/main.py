@@ -6,6 +6,7 @@ from pathlib import Path
 from fastapi import FastAPI, Request, status
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import JSONResponse
+from sqlalchemy import text
 
 from constants import STORAGE
 from database import SessionFactory
@@ -69,12 +70,21 @@ app = FastAPI(lifespan=lifespan)
 app.mount(f"/{STORAGE}", StaticFiles(directory=STORAGE), name="storage")
 
 
+@app.get("/healthz", include_in_schema=False)
+def healthz():
+    with SessionFactory() as session:
+        session.execute(text("SELECT 1"))
+    return {"status": "ok"}
+
+
 # ── handlers de exceção ───────────────────────────────────────────────────────
 
 
 @app.exception_handler(Exception)
 def generic_handler(request: Request, exc: Exception):
-    print(exc)
+    logger.exception(
+        "Erro interno ao processar %s %s", request.method, request.url.path
+    )
     return JSONResponse(
         status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
         content={"detail": "Erro interno"},

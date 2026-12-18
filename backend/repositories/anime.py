@@ -23,12 +23,24 @@ class AnimeRepository:
 
     # ── API Kitsu ─────────────────────────────────────────────────────────
 
-    def _fetch_animes(self, params: dict) -> tuple[list[AnimeRead], int]:
+    def _fetch_animes(
+        self,
+        params: dict,
+        *,
+        cache_ttl_seconds: int = 0,
+        stale_if_error_seconds: int = 0,
+    ) -> tuple[list[AnimeRead], int]:
         params.setdefault("include", "genres,categories")
         params.setdefault("fields[genres]", "name")
         params.setdefault("fields[categories]", "title")
 
-        data = get_data(f"{KITSU_API_URL}/anime", params=params, headers=HEADERS_KITSU)
+        data = get_data(
+            f"{KITSU_API_URL}/anime",
+            params=params,
+            headers=HEADERS_KITSU,
+            cache_ttl_seconds=cache_ttl_seconds,
+            stale_if_error_seconds=stale_if_error_seconds,
+        )
 
         animes = AnimeMapper.map_animes(data.get("data", []), data.get("included", []))
         total_results = data.get("meta", {}).get("count", 0)
@@ -84,7 +96,9 @@ class AnimeRepository:
     ) -> tuple[list[AnimeRead], int]:
         params = paginacao.to_kitsu_query_params()
         params["sort"] = "-userCount"
-        return self._fetch_animes(params)
+        return self._fetch_animes(
+            params, cache_ttl_seconds=900, stale_if_error_seconds=86400
+        )
 
     def list_animes_em_breve(
         self, paginacao: KitsuPaginationParams

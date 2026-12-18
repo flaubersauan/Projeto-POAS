@@ -3,6 +3,7 @@ from decimal import Decimal, ROUND_HALF_UP
 
 from fastapi import Depends
 from sqlalchemy import and_, func, or_, select
+from sqlalchemy.orm import joinedload
 
 from database import SessionDep
 from models import Avaliacao, Usuario, Conteudo
@@ -45,7 +46,7 @@ class AvaliacaoRepository:
         if tipo is not None:
             cursor_query = cursor_query.join(Conteudo).where(Conteudo.tipo == tipo)
             query = query.join(Conteudo).where(Conteudo.tipo == tipo)
-        cursor_date = self.session.scalar(cursor_query)
+        cursor_date = self.session.scalar(cursor_query) if last_id else None
         if cursor_date:
             operator = (
                 (Avaliacao.data_criacao < cursor_date, Avaliacao.id < last_id)
@@ -60,6 +61,11 @@ class AvaliacaoRepository:
             )
         avaliacoes = self.session.scalars(
             query.where(Avaliacao.usuario_id == usuario.id)
+            .options(
+                joinedload(Avaliacao.conteudo).joinedload(Conteudo.filme),
+                joinedload(Avaliacao.conteudo).joinedload(Conteudo.serie),
+                joinedload(Avaliacao.conteudo).joinedload(Conteudo.anime),
+            )
             .order_by(
                 (
                     Avaliacao.data_criacao.desc()
@@ -85,10 +91,14 @@ class AvaliacaoRepository:
         ordenacao: OrdenacaoCursor,
     ) -> tuple[list[Avaliacao], bool]:
         """Retorna uma página de avaliações de um conteúdo específico."""
-        cursor_date = self.session.scalar(
-            select(Avaliacao.data_criacao).where(
-                Avaliacao.id == last_id, Avaliacao.conteudo_id == conteudo.id
+        cursor_date = (
+            self.session.scalar(
+                select(Avaliacao.data_criacao).where(
+                    Avaliacao.id == last_id, Avaliacao.conteudo_id == conteudo.id
+                )
             )
+            if last_id
+            else None
         )
         query = select(Avaliacao)
         if cursor_date:
@@ -105,6 +115,7 @@ class AvaliacaoRepository:
             )
         avaliacoes = self.session.scalars(
             query.where(Avaliacao.conteudo_id == conteudo.id)
+            .options(joinedload(Avaliacao.usuario))
             .order_by(
                 (
                     Avaliacao.data_criacao.desc()

@@ -8,6 +8,30 @@ permissions:
 jobs:
   validate-backend:
     runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: test-root-password
+          MYSQL_DATABASE: moviescore
+          MYSQL_USER: moviescore
+          MYSQL_PASSWORD: test-db-password
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost -uroot -ptest-root-password"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    env:
+      DATABASE: moviescore
+      DB_USERNAME: moviescore
+      DB_PASSWORD: test-db-password
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      TMDB_API_KEY: test-tmdb-api-key
+      JWT_SECRET_KEY: test-access-secret-key-with-at-least-32-chars
+      JWT_REFRESH_SECRET_KEY: test-refresh-secret-key-with-at-least-32-chars
 
     defaults:
       run:
@@ -24,9 +48,18 @@ jobs:
 
       - name: Check syntax
         run: python -m compileall -q .
-      
-      - name: Install black
-        run: pip install black
+
+      - name: Install test dependencies
+        run: pip install -r requirements-test.txt
 
       - name: Check formatting
         run: black --check .
+
+      - name: Apply migrations
+        run: alembic upgrade head
+
+      - name: Check migration drift
+        run: alembic check
+
+      - name: Run backend tests
+        run: python -m pytest -q

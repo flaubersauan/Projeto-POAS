@@ -14,8 +14,8 @@ def _get_env(name: str) -> str:
 
 STORAGE = "storage/usuarios/fotos"
 
-KITSU_API_URL = "https://kitsu.io/api/edge"
-TMDB_API_URL = "https://api.themoviedb.org/3"
+KITSU_API_URL = _get_env("KITSU_API_URL") or "https://kitsu.io/api/edge"
+TMDB_API_URL = _get_env("TMDB_API_URL") or "https://api.themoviedb.org/3"
 TMDB_IMAGE_STORAGE = "https://image.tmdb.org/t/p"
 
 TMDB_KEY = _get_env("TMDB_API_KEY")

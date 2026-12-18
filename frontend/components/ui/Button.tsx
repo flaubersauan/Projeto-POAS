@@ -3,7 +3,7 @@ import { cva, VariantProps } from "class-variance-authority";
 import { ComponentProps, ReactNode } from "react";
 
 
-const buttonVariants = cva(
+export const buttonVariants = cva(
   "cursor-pointer transition-colors duration-300 shadow shadow-black rounded-lg",
   {
     variants: {

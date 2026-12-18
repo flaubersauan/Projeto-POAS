@@ -1,6 +1,7 @@
-from typing import Annotated
+from typing import Annotated, Callable
 
 from fastapi import Depends
+from sqlalchemy.exc import IntegrityError
 
 from mappers.favorito import FavoritoMapper
 from exceptions import ConflictException, EntityNotFoundException, NotFoundException
@@ -76,7 +77,10 @@ class FavoritoService:
         ):
             raise ConflictException("A série já está na lista de favoritos")
 
-        self.favorito_repository.add_favorito_serie(serie, usuario)
+        self._adicionar_com_conflito(
+            lambda: self.favorito_repository.add_favorito_serie(serie, usuario),
+            "A série já está na lista de favoritos",
+        )
 
     def add_favorito_filme(self, filme_id: int, usuario_id: int):
         usuario = self.usuario_service.get_usuario(usuario_id)
@@ -95,7 +99,10 @@ class FavoritoService:
         ):
             raise ConflictException("O filme já está na lista de favoritos")
 
-        self.favorito_repository.add_favorito_filme(filme, usuario)
+        self._adicionar_com_conflito(
+            lambda: self.favorito_repository.add_favorito_filme(filme, usuario),
+            "O filme já está na lista de favoritos",
+        )
 
     def add_favorito_anime(self, anime_id: int, usuario_id: int):
         usuario = self.usuario_service.get_usuario(usuario_id)
@@ -110,7 +117,19 @@ class FavoritoService:
         ):
             raise ConflictException("O anime já está na lista de favoritos")
 
-        self.favorito_repository.add_favorito_anime(anime, usuario)
+        self._adicionar_com_conflito(
+            lambda: self.favorito_repository.add_favorito_anime(anime, usuario),
+            "O anime já está na lista de favoritos",
+        )
+
+    def _adicionar_com_conflito(
+        self, adicionar: Callable[[], object], mensagem: str
+    ) -> None:
+        try:
+            adicionar()
+        except IntegrityError as error:
+            self.favorito_repository.session.rollback()
+            raise ConflictException(mensagem) from error
 
     def remove_favorito_serie(self, serie_id: int, usuario_id: int):
         usuario = self.usuario_service.get_usuario(usuario_id)

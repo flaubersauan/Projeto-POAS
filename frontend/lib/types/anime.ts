@@ -5,7 +5,8 @@ export enum StatusAnime {
     FINALIZADO = "Finalizado",
     A_SER_ANUNCIADO = "A ser anunciado",
     NAO_LANCADO = "Não lançado",
-    POR_VIR = "Por vir"
+    POR_VIR = "Por vir",
+    DESCONHECIDO = "Desconhecido",
 }
 
 export interface Anime {
